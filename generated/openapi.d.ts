@@ -88,7 +88,7 @@ export interface paths {
         };
         /**
          * Get agent tool availability
-         * @description Whether this deployment runs the Bash tool, accepts Always allow for write tools and single tools, and lets agents mark connector tools as always loaded, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable. Where alwaysLoadedToolsAvailable is false, a write that adds or changes always_loaded_tools is refused; where it is true, it is accepted.
+         * @description Whether this deployment runs the Bash tool and accepts Always allow for write tools and single tools, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable.
          */
         get: operations["getAgentAvailability"];
         put?: never;
@@ -3971,86 +3971,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/push/claims": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Claim an Expo push token
-         * @description Starts registering this device for push notifications: sends one notification to the Expo push token whose data carries a nonce, which the app returns to verify. platform is ios or android; locale, a BCP-47 tag, picks the language of later notifications.
-         */
-        post: operations["createPushClaim"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/push/claims/{claimId}/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Verify a push claim
-         * @description Completes a claim with the nonce its notification carried and makes this device the caller's installation. Returns the installation and its secret once; keep both. A device another member registered before becomes the caller's, and the other member's subscriptions stop.
-         */
-        post: operations["verifyPushClaim"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/push/installations/{installationId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete an installation
-         * @description Stops every notification to this device in every organization. Needs only the secret in Backbone-Push-Installation-Secret, so it works after sign-out; send no Authorization header, since an expired session token on it is refused with 401.
-         */
-        delete: operations["deletePushInstallation"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/push/installations/{installationId}/subscription": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Subscribe an installation in this organization
-         * @description Subscribes the caller's installation to notifications in the organization of the session, with its secret in Backbone-Push-Installation-Secret. Calling it again keeps the subscription. Name the subscription in Backbone-Push-Subscription on POST /v1/responses.
-         */
-        put: operations["subscribePushInstallation"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/responses": {
         parameters: {
             query?: never;
@@ -5087,8 +5007,6 @@ export interface components {
         };
         /** @description What this deployment offers every agent. */
         AgentAvailabilityDTO: {
-            /** @description Whether agents on this deployment can mark connector tools as always loaded (always_loaded_tools). Where it is false, a write that adds or changes the marks is refused. */
-            alwaysLoadedToolsAvailable: boolean;
             /** @description Whether this deployment runs the Bash tool. Where it is false, a backbone.bash entry is stored but never offered to the model. */
             bashAvailable: boolean;
             /** @description Whether this deployment accepts Always allow for write tools and single tools. */
@@ -6077,7 +5995,6 @@ export interface components {
         });
         ConversationActiveRun: {
             head_response_id?: string;
-            reader_is_origin?: boolean;
             status?: string;
         };
         ConversationBackbone: {
@@ -8517,24 +8434,6 @@ export interface components {
             totalExtractions?: number;
             /** Format: int64 */
             totalTokens?: number;
-        };
-        PushClaimRequest: {
-            expoToken?: string;
-            locale?: string;
-            platform?: string;
-        };
-        PushClaimResponse: {
-            claimId?: string;
-        };
-        PushSubscriptionResponse: {
-            subscriptionId?: string;
-        };
-        PushVerifyRequest: {
-            nonce?: string;
-        };
-        PushVerifyResponse: {
-            installationId?: string;
-            secret?: string;
         };
         QualityOverviewDTO: {
             /** Format: double */
@@ -17842,199 +17741,6 @@ export interface operations {
             };
         };
     };
-    createPushClaim: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PushClaimRequest"];
-            };
-        };
-        responses: {
-            /** @description The claim; its notification is on the way */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushClaimResponse"];
-                };
-            };
-            /** @description Not an Expo push token, an unknown platform or locale */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushClaimResponse"];
-                };
-            };
-            /** @description Not a member's own session */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushClaimResponse"];
-                };
-            };
-            /** @description Push notifications are not available */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushClaimResponse"];
-                };
-            };
-            /** @description Too many claims; retry later */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushClaimResponse"];
-                };
-            };
-            /** @description The notification could not be sent */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushClaimResponse"];
-                };
-            };
-        };
-    };
-    verifyPushClaim: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                claimId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PushVerifyRequest"];
-            };
-        };
-        responses: {
-            /** @description The installation and its secret */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushVerifyResponse"];
-                };
-            };
-            /** @description The claim is unknown, has expired or does not match */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushVerifyResponse"];
-                };
-            };
-            /** @description Not a member's own session */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushVerifyResponse"];
-                };
-            };
-            /** @description Push notifications are not available */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushVerifyResponse"];
-                };
-            };
-        };
-    };
-    deletePushInstallation: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Backbone-Push-Installation-Secret"?: string;
-            };
-            path: {
-                installationId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unknown installation, wrong secret, or push notifications are not available */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    subscribePushInstallation: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Backbone-Push-Installation-Secret"?: string;
-            };
-            path: {
-                installationId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The subscription */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushSubscriptionResponse"];
-                };
-            };
-            /** @description Not a member's own session */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushSubscriptionResponse"];
-                };
-            };
-            /** @description Unknown installation, wrong secret, another member's installation, or push notifications are not available */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushSubscriptionResponse"];
-                };
-            };
-        };
-    };
     responses: {
         parameters: {
             query?: never;
@@ -18043,8 +17749,6 @@ export interface operations {
                 "Backbone-Turn-Id"?: string;
                 /** @description Opt an API-key run into the calling member's agent memory (#720). Send exactly once with the value `enabled`; any other value, or the header sent twice, leaves memory off. Session callers have memory without it; surface callers never do. */
                 "X-Backbone-Memory"?: "enabled";
-                /** @description The push subscription (PUT /v1/push/installations/{id}/subscription) to notify when this turn ends or needs the member. A member's own session only; send it once. An unknown one is 400 push_subscription_unknown, from another credential 400 push_subscription_forbidden. Ignored when empty, on a background request, and while push notifications are not available. */
-                "Backbone-Push-Subscription"?: string;
             };
             path?: never;
             cookie?: never;
