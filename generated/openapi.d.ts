@@ -88,7 +88,7 @@ export interface paths {
         };
         /**
          * Get agent tool availability
-         * @description Whether this deployment runs the Bash tool and accepts Always allow for write tools and single tools, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable.
+         * @description Whether this deployment runs the Bash tool, accepts Always allow for write tools and single tools, and lets agents mark connector tools as always loaded, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable. Where alwaysLoadedToolsAvailable is false, a write that adds or changes always_loaded_tools is refused; where it is true, it is accepted.
          */
         get: operations["getAgentAvailability"];
         put?: never;
@@ -1319,6 +1319,106 @@ export interface paths {
          * @description The last step of adding a custom connector: approves the sign-in server the connection test named, once. When it is on another host than the connector, crossHostTrusted must be true. Give oauthClient when the sign-in server does not register clients automatically. Omit issuer for a server nobody signs in to. Members can sign in from then on, and only there.
          */
         post: operations["approveConnectorSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connectors/m365/platform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether Microsoft 365 can be connected through the 2kw.ai app
+         * @description When enabled is false, Microsoft 365 is connected through the organization's own app only.
+         */
+        get: operations["getConnectorPlatformApp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connectors/m365/platform-bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start connecting Microsoft 365 through the 2kw.ai app
+         * @description Answers Microsoft's page where an administrator of the Microsoft organization approves the chosen permissions. Microsoft then returns to returnTo, the console's Microsoft return page. Approves the Microsoft 365 hosts for the organization if needed. The approval expires after 15 minutes.
+         */
+        post: operations["startConnectorPlatformBinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connectors/m365/platform-bindings/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect Microsoft 365 through the 2kw.ai app
+         * @description The admin confirmed: the organization uses the 2kw.ai app for the Microsoft organization the administrator signed in at. Add the Microsoft 365 connector for tenantId next. Approving the same Microsoft organization again changes only the permissions.
+         */
+        post: operations["completeConnectorPlatformBinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connectors/m365/platform-bindings/consented": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue after the administrator's approval
+         * @description Takes what Microsoft's approval page sent back and answers Microsoft's sign-in page, where the administrator signs in to prove the role. An error value ends the approval.
+         */
+        post: operations["continueConnectorPlatformBinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connectors/m365/platform-bindings/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the administrator's sign-in
+         * @description Takes the code Microsoft's sign-in sent back and checks that an administrator of the Microsoft organization signed in. Answers who signed in and the permissions, for the admin to confirm.
+         */
+        post: operations["verifyConnectorPlatformBinding"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3971,6 +4071,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/push/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim an Expo push token
+         * @description Starts registering this device for push notifications: sends one notification to the Expo push token whose data carries a nonce, which the app returns to verify. platform is ios or android; locale, a BCP-47 tag, picks the language of later notifications.
+         */
+        post: operations["createPushClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push/claims/{claimId}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a push claim
+         * @description Completes a claim with the nonce its notification carried and makes this device the caller's installation. Returns the installation and its secret once; keep both. A device another member registered before becomes the caller's, and the other member's subscriptions stop.
+         */
+        post: operations["verifyPushClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push/installations/{installationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an installation
+         * @description Stops every notification to this device in every organization. Needs only the secret in Backbone-Push-Installation-Secret, so it works after sign-out; send no Authorization header, since an expired session token on it is refused with 401.
+         */
+        delete: operations["deletePushInstallation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push/installations/{installationId}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Subscribe an installation in this organization
+         * @description Subscribes the caller's installation to notifications in the organization of the session, with its secret in Backbone-Push-Installation-Secret. Calling it again keeps the subscription. Name the subscription in Backbone-Push-Subscription on POST /v1/responses.
+         */
+        put: operations["subscribePushInstallation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/responses": {
         parameters: {
             query?: never;
@@ -5007,6 +5187,8 @@ export interface components {
         };
         /** @description What this deployment offers every agent. */
         AgentAvailabilityDTO: {
+            /** @description Whether agents on this deployment can mark connector tools as always loaded (always_loaded_tools). Where it is false, a write that adds or changes the marks is refused. */
+            alwaysLoadedToolsAvailable: boolean;
             /** @description Whether this deployment runs the Bash tool. Where it is false, a backbone.bash entry is stored but never offered to the model. */
             bashAvailable: boolean;
             /** @description Whether this deployment accepts Always allow for write tools and single tools. */
@@ -5715,6 +5897,10 @@ export interface components {
             iss?: string;
             state: string;
         };
+        CompletePlatformBindingRequest: {
+            /** @description The state value of the binding */
+            state: string;
+        };
         CompletedAuthorization: {
             returnTo?: string;
             status?: components["schemas"]["ConnectorAuthorizationStatus"];
@@ -5995,6 +6181,7 @@ export interface components {
         });
         ConversationActiveRun: {
             head_response_id?: string;
+            reader_is_origin?: boolean;
             status?: string;
         };
         ConversationBackbone: {
@@ -8278,6 +8465,36 @@ export interface components {
             /** @description Enable table structure detection */
             tableStructure?: boolean;
         };
+        /** @description Whether Microsoft 365 can be connected through the 2kw.ai app */
+        PlatformAppStatus: {
+            enabled?: boolean;
+        };
+        PlatformBindingCompleted: {
+            tenantId?: string;
+        };
+        PlatformBindingConfirmation: {
+            administratorName?: string;
+            scopes?: string[];
+        };
+        PlatformBindingConsentedRequest: {
+            /** @description The error value Microsoft sent back, if any */
+            error?: string;
+            /** @description The state value Microsoft sent back */
+            state: string;
+            /** @description The tenant value Microsoft sent back */
+            tenant?: string;
+        };
+        PlatformBindingStarted: {
+            /** Format: date-time */
+            expiresAt?: string;
+            url?: string;
+        };
+        PlatformBindingVerifyRequest: {
+            /** @description The code value Microsoft sent back */
+            code: string;
+            /** @description The state value Microsoft sent back */
+            state: string;
+        };
         PlatformCallUsage: {
             poolSharePercent?: string;
             poolShares?: components["schemas"]["PoolShare"][];
@@ -8434,6 +8651,24 @@ export interface components {
             totalExtractions?: number;
             /** Format: int64 */
             totalTokens?: number;
+        };
+        PushClaimRequest: {
+            expoToken?: string;
+            locale?: string;
+            platform?: string;
+        };
+        PushClaimResponse: {
+            claimId?: string;
+        };
+        PushSubscriptionResponse: {
+            subscriptionId?: string;
+        };
+        PushVerifyRequest: {
+            nonce?: string;
+        };
+        PushVerifyResponse: {
+            installationId?: string;
+            secret?: string;
         };
         QualityOverviewDTO: {
             /** Format: double */
@@ -9178,6 +9413,12 @@ export interface components {
             returnTo?: string;
             serverLabel?: string;
             serverUrl?: string;
+        };
+        StartPlatformBindingRequest: {
+            /** @description The console's Microsoft return page, on the console's own address */
+            returnTo: string;
+            /** @description The chosen Microsoft 365 permissions, the same set an own-app registration takes */
+            scopes: string[];
         };
         StartRunRequest: {
             variantId?: string;
@@ -12424,6 +12665,212 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ConnectorDTO"];
+                };
+            };
+        };
+    };
+    getConnectorPlatformApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether the 2kw.ai app is available */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformAppStatus"];
+                };
+            };
+            /** @description Not an organization admin, or not signed in as one */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformAppStatus"];
+                };
+            };
+        };
+    };
+    startConnectorPlatformBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPlatformBindingRequest"];
+            };
+        };
+        responses: {
+            /** @description Started; open url */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingStarted"];
+                };
+            };
+            /** @description returnTo is not the console's Microsoft return page, or the permissions are not a set the Add Microsoft 365 dialog can make */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingStarted"];
+                };
+            };
+            /** @description Not an organization admin, or not signed in as one */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingStarted"];
+                };
+            };
+            /** @description The 2kw.ai app is turned off, or the organization's host list is full */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingStarted"];
+                };
+            };
+        };
+    };
+    completeConnectorPlatformBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompletePlatformBindingRequest"];
+            };
+        };
+        responses: {
+            /** @description Connected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingCompleted"];
+                };
+            };
+            /** @description Not an organization admin, or not signed in as one */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingCompleted"];
+                };
+            };
+            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, or the organization uses its own app for that Microsoft organization; the message says which */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingCompleted"];
+                };
+            };
+        };
+    };
+    continueConnectorPlatformBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformBindingConsentedRequest"];
+            };
+        };
+        responses: {
+            /** @description Approved; open url */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingStarted"];
+                };
+            };
+            /** @description Not an organization admin, or not signed in as one */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingStarted"];
+                };
+            };
+            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, or the organization uses its own app for that Microsoft organization; the message says which */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingStarted"];
+                };
+            };
+        };
+    };
+    verifyConnectorPlatformBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformBindingVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description An administrator signed in; confirm to connect */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingConfirmation"];
+                };
+            };
+            /** @description Not an organization admin, or not signed in as one */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingConfirmation"];
+                };
+            };
+            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, or the organization uses its own app for that Microsoft organization; the message says which */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingConfirmation"];
                 };
             };
         };
@@ -17741,6 +18188,199 @@ export interface operations {
             };
         };
     };
+    createPushClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushClaimRequest"];
+            };
+        };
+        responses: {
+            /** @description The claim; its notification is on the way */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushClaimResponse"];
+                };
+            };
+            /** @description Not an Expo push token, an unknown platform or locale */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushClaimResponse"];
+                };
+            };
+            /** @description Not a member's own session */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushClaimResponse"];
+                };
+            };
+            /** @description Push notifications are not available */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushClaimResponse"];
+                };
+            };
+            /** @description Too many claims; retry later */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushClaimResponse"];
+                };
+            };
+            /** @description The notification could not be sent */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushClaimResponse"];
+                };
+            };
+        };
+    };
+    verifyPushClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description The installation and its secret */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushVerifyResponse"];
+                };
+            };
+            /** @description The claim is unknown, has expired or does not match */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushVerifyResponse"];
+                };
+            };
+            /** @description Not a member's own session */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushVerifyResponse"];
+                };
+            };
+            /** @description Push notifications are not available */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushVerifyResponse"];
+                };
+            };
+        };
+    };
+    deletePushInstallation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Backbone-Push-Installation-Secret"?: string;
+            };
+            path: {
+                installationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown installation, wrong secret, or push notifications are not available */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    subscribePushInstallation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Backbone-Push-Installation-Secret"?: string;
+            };
+            path: {
+                installationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionResponse"];
+                };
+            };
+            /** @description Not a member's own session */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionResponse"];
+                };
+            };
+            /** @description Unknown installation, wrong secret, another member's installation, or push notifications are not available */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionResponse"];
+                };
+            };
+        };
+    };
     responses: {
         parameters: {
             query?: never;
@@ -17749,6 +18389,8 @@ export interface operations {
                 "Backbone-Turn-Id"?: string;
                 /** @description Opt an API-key run into the calling member's agent memory (#720). Send exactly once with the value `enabled`; any other value, or the header sent twice, leaves memory off. Session callers have memory without it; surface callers never do. */
                 "X-Backbone-Memory"?: "enabled";
+                /** @description The push subscription (PUT /v1/push/installations/{id}/subscription) to notify when this turn ends or needs the member. A member's own session only; send it once. An unknown one is 400 push_subscription_unknown, from another credential 400 push_subscription_forbidden. Ignored when empty, on a background request, and while push notifications are not available. */
+                "Backbone-Push-Subscription"?: string;
             };
             path?: never;
             cookie?: never;
