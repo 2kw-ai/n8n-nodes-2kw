@@ -27,6 +27,7 @@ interface SendMessageOptions extends RunOptions {
   binaryProperties?: string;
   conversationId?: string;
   previousResponseId?: string;
+  pauseAtLimit?: boolean;
 }
 
 interface OutputItem {
@@ -155,6 +156,8 @@ async function uploadAttachments(
 
 const APPROVAL_REQUEST = 'backbone:approval_request';
 const APPROVAL_RESPONSE = 'backbone:approval_response';
+const CONTINUE_REQUEST = 'backbone:continue_request';
+const CONTINUE_RESPONSE = 'backbone:continue_response';
 const MODE_ITEM = 'backbone:mode';
 const CONVERSATION_MODES: readonly string[] = ['plan', 'ask', 'auto'];
 
@@ -177,6 +180,25 @@ function pendingApprovalItems(response: AgentResponse): OutputItem[] {
   return (response.output ?? []).filter(
     (item) => item.type === APPROVAL_REQUEST && item.status === 'in_progress',
   );
+}
+
+/**
+ * The id of the newest `backbone:continue_request` of a run paused at its limit (#1993), as the surface reads it.
+ * It ranks last, as in the web chat: while a question, an approval, a connector or a client tool call is open,
+ * that pause is answered first and this returns undefined.
+ */
+function continueRequestId(response: AgentResponse): string | undefined {
+  const output = response.output ?? [];
+  const othersOpen =
+    pendingInputsOf(response.output).length > 0 ||
+    pendingApprovalItems(response).length > 0 ||
+    pendingConnectionsOf(response.output).length > 0 ||
+    output.some((item) => item.type === 'function_call' && item.status === 'in_progress');
+  if (othersOpen) return undefined;
+  return output
+    .filter((item) => item.type === CONTINUE_REQUEST && typeof item.id === 'string')
+    .map((item) => item.id as string)
+    .at(-1);
 }
 
 /**
@@ -259,6 +281,8 @@ function simplify(response: AgentResponse, connectorsUrl: string, answerUrl: str
           reason: item.reason ?? null,
         }));
     json.pendingConnections = questionOpen ? [] : pendingConnectionsJson(response.output, connectorsUrl);
+    const continueRequest = continueRequestId(response);
+    if (continueRequest) json.continueRequestId = continueRequest;
   }
   return json;
 }
@@ -303,6 +327,16 @@ function assertNotPaused(
             'Turn on Return Paused Runs to handle this pause in the workflow instead of failing.',
         },
       );
+    }
+    // A run that paused at its limit (#1993) waits for Continue Run.
+    if (continueRequestId(response)) {
+      if (returnPausedRuns) return;
+      throw new NodeOperationError(ctx.getNode(), 'The run paused at its limit; use Continue Run', {
+        itemIndex,
+        description:
+          `Response ${response.id} has worked through many steps and waits to be continued or stopped. ` +
+          'Turn on Return Paused Runs to get the paused run as an item, then answer it with Agent › Continue Run.',
+      });
     }
     const pending = pendingApprovalItems(response);
     if (pending.length > 0) {
@@ -401,6 +435,8 @@ async function sendMessage(ctx: IExecuteFunctions, itemIndex: number): Promise<I
   const previousResponseId = options.previousResponseId?.trim();
   if (conversationId) body.conversation = conversationId;
   if (previousResponseId) body.previous_response_id = previousResponseId;
+  // Read on a turn's first request only, as the CLI and the MCP server send it.
+  if (options.pauseAtLimit && !previousResponseId) body.pause_at_limit = true;
 
   const response = await apiRequest<AgentResponse>(ctx, 'POST', '/v1/responses', { body });
   return runResult(ctx, response, itemIndex, options);
@@ -606,6 +642,53 @@ async function decideApproval(ctx: IExecuteFunctions, itemIndex: number): Promis
   return runResult(ctx, response, itemIndex, options);
 }
 
+/**
+ * Answers a run that paused at its limit (#1993): sends exactly one `backbone:continue_response`
+ * on a continuation. The request id comes from the paused item: Send Message runs synchronously,
+ * and the API reads back only background responses (`400 not_a_background_response`).
+ */
+async function continueRun(ctx: IExecuteFunctions, itemIndex: number): Promise<INodeExecutionData[]> {
+  const ref = extractResourceId(ctx.getNodeParameter('agent', itemIndex)).trim();
+  const label = extractResourceId(ctx.getNodeParameter('label', itemIndex, '')).trim();
+  const responseId = (ctx.getNodeParameter('responseId', itemIndex) as string).trim();
+  const continueRequest = (ctx.getNodeParameter('continueRequestId', itemIndex) as string).trim();
+  const action = ctx.getNodeParameter('continueAction', itemIndex) as string;
+  const options = ctx.getNodeParameter('continueOptions', itemIndex, {}) as RunOptions;
+
+  if (!responseId) {
+    throw new NodeOperationError(ctx.getNode(), 'Response ID is required', { itemIndex });
+  }
+  if (!continueRequest) {
+    throw new NodeOperationError(ctx.getNode(), 'Continue Request ID is required', {
+      itemIndex,
+      description: 'Use the continueRequestId of the paused item.',
+    });
+  }
+  if (action !== 'continue' && action !== 'stop') {
+    throw new NodeOperationError(ctx.getNode(), `Action must be "continue" or "stop", got "${action}"`, { itemIndex });
+  }
+
+  const body: IDataObject = {
+    model: buildAgentModel(ref, label),
+    previous_response_id: responseId,
+    input: [{ type: CONTINUE_RESPONSE, continue_request_id: continueRequest, action }],
+  };
+  let response: AgentResponse;
+  try {
+    response = await apiRequest<AgentResponse>(ctx, 'POST', '/v1/responses', { body });
+  } catch (error) {
+    // Anything else stays the NodeApiError apiRequest threw.
+    const { code, message } = gatewayError(error);
+    throw code === 'continue_already_sent'
+      ? new NodeOperationError(ctx.getNode(), `Response ${responseId} was already continued or stopped`, {
+          itemIndex,
+          description: `A paused run takes one answer.${message ? ` ${message}` : ''}`,
+        })
+      : error;
+  }
+  return runResult(ctx, response, itemIndex, options);
+}
+
 export async function executeAgent(
   this: IExecuteFunctions,
   itemIndex: number,
@@ -613,6 +696,7 @@ export async function executeAgent(
 ): Promise<INodeExecutionData[]> {
   if (operation === 'sendMessage') return sendMessage(this, itemIndex);
   if (operation === 'decideApproval') return decideApproval(this, itemIndex);
+  if (operation === 'continueRun') return continueRun(this, itemIndex);
   throw new NodeOperationError(this.getNode(), `Unknown agent operation: ${operation}`, {
     itemIndex,
   });

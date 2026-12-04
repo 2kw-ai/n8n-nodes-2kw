@@ -48,6 +48,9 @@ describe('TwoKw node', () => {
     const byName = Object.fromEntries(props.map((p) => [p.name, p]));
     expect(Object.keys(byName).sort()).toEqual([
       'agent',
+      'continueAction',
+      'continueOptions',
+      'continueRequestId',
       'decideOptions',
       'decision',
       'label',
@@ -66,30 +69,45 @@ describe('TwoKw node', () => {
       'binaryProperties',
       'conversationId',
       'mode',
+      'pauseAtLimit',
       'previousResponseId',
       'returnPausedRuns',
       'simplify',
     ]);
   });
 
-  it('declares Decide Approval next to Send Message, operations sorted (#660)', () => {
+  it('declares Continue Run and Decide Approval next to Send Message, operations sorted (#660, #1993)', () => {
     const props = new TwoKw().description.properties;
     const operation = props.find(
       (p) => p.name === 'operation' && p.displayOptions?.show?.resource?.includes('agent'),
     );
     const names = (operation?.options as { name: string; value: string }[]).map((o) => o.name);
-    expect(names).toEqual(['Decide Approval', 'Send Message']);
+    expect(names).toEqual(['Continue Run', 'Decide Approval', 'Send Message']);
     expect(operation?.default).toBe('sendMessage');
 
     const shownFor = (name: string) =>
       props.find((p) => p.name === name && p.displayOptions?.show?.resource?.includes('agent'))
         ?.displayOptions?.show?.operation;
-    expect(shownFor('agent')).toEqual(['sendMessage', 'decideApproval']);
-    expect(shownFor('label')).toEqual(['sendMessage', 'decideApproval']);
+    expect(shownFor('agent')).toEqual(['sendMessage', 'decideApproval', 'continueRun']);
+    expect(shownFor('label')).toEqual(['sendMessage', 'decideApproval', 'continueRun']);
     expect(shownFor('message')).toEqual(['sendMessage']);
-    for (const name of ['responseId', 'decision', 'reason', 'rememberForConversation', 'decideOptions']) {
+    for (const name of ['decision', 'reason', 'rememberForConversation', 'decideOptions']) {
       expect(shownFor(name)).toEqual(['decideApproval']);
     }
+    // #1993: Continue Run answers a limit pause by its response, with Continue or Stop.
+    expect(shownFor('responseId')).toEqual(['decideApproval', 'continueRun']);
+    for (const name of ['continueAction', 'continueOptions', 'continueRequestId']) {
+      expect(shownFor(name)).toEqual(['continueRun']);
+    }
+    const action = props.find((p) => p.name === 'continueAction');
+    expect((action?.options as { value: string }[]).map((o) => o.value)).toEqual(['continue', 'stop']);
+    expect(action?.default).toBe('continue');
+    const continueOptions = props.find((p) => p.name === 'continueOptions');
+    expect((continueOptions?.options as { name: string }[]).map((o) => o.name)).toEqual(['returnPausedRuns', 'simplify']);
+    const sendOptionList = props.find(
+      (p) => p.name === 'options' && p.displayOptions?.show?.operation?.includes('sendMessage'),
+    )?.options as { name: string; default: unknown }[];
+    expect(sendOptionList.find((o) => o.name === 'pauseAtLimit')?.default).toBe(false);
 
     const decision = props.find((p) => p.name === 'decision');
     expect((decision?.options as { value: string }[]).map((o) => o.value)).toEqual(['approve', 'reject']);

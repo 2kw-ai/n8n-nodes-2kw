@@ -1226,7 +1226,7 @@ export interface paths {
         };
         /**
          * List the organization's connectors
-         * @description The servers an admin added for the organization's agents, in name order, with how many agents use each. A removed connector is listed as removing until what it granted is revoked. Never a secret or a member's name.
+         * @description The servers an admin added for the organization's agents, in name order, with how many of the agents the caller can use declare each. A removed connector is listed as removing until what it granted is revoked. Never a secret or a member's name.
          */
         get: operations["listInstalledConnectors"];
         put?: never;
@@ -1563,7 +1563,7 @@ export interface paths {
         };
         /**
          * List the organization's MCP servers with the signed-in member's connection
-         * @description Every server the latest version of an agent declares, directly or through a relay, and every server someone is still connected to, with the member's own connection and grants and the number of connected members. One URL directly and behind a relay are two servers. Never a token. Below MEMBER, serverUrl carries no query string. From an embedded panel: only the servers of the panel's agent, with the panel user's own connection, and connectedUsers 0.
+         * @description Every server the latest version of an agent the member can use declares, directly or through a relay, and every other server the member is still connected to (for an admin: anyone is), with the member's own connection and grants and the number of connected members. One URL directly and behind a relay are two servers. Never a token. Below MEMBER, serverUrl carries no query string. From an embedded panel: only the servers of the panel's agent, with the panel user's own connection, and connectedUsers 0.
          */
         get: operations["listConnectorServers"];
         put?: never;
@@ -3685,6 +3685,46 @@ export interface paths {
          * @description Resolves the ref, imports changed skills and moves the plugin label; unchanged is a no-op.
          */
         post: operations["syncPlugin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/privacy-filter/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get privacy filter statistics
+         * @description The last 30 days: per day, surface, category and action how often personal data was found (in Measure mode, what would have been protected); the most frequent shapes of phone numbers and custom entries (digits as d, letters as a or A), never a value; and the characters checked per day.
+         */
+        get: operations["stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/privacy-filter/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test the privacy filter
+         * @description Shows how a text would reach the AI model under the organization's privacy filter settings, or under the unsaved settings in `settings` (the shape of the `privacy.filter` setting, validated like a save). Off and Measure are tested as Recommended. The text is never stored. At most 50,000 characters; rate limited per organization.
+         */
+        post: operations["test"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6519,6 +6559,22 @@ export interface components {
             ctx_type?: string;
             id?: string;
         });
+        DailyCount: {
+            action?: string;
+            category?: string;
+            /** Format: int64 */
+            count?: number;
+            /** Format: date */
+            day?: string;
+            surface?: string;
+        };
+        DailyScan: {
+            /** Format: int64 */
+            characters?: number;
+            /** Format: date */
+            day?: string;
+            surface?: string;
+        };
         DatasetDTO: {
             /** Format: date-time */
             readonly createdAt?: string;
@@ -6771,6 +6827,7 @@ export interface components {
             enrolmentToken?: string;
         };
         ErrorDetail: {
+            categories?: string[];
             code?: string;
             head_response_id?: string;
             message?: string;
@@ -7068,6 +7125,12 @@ export interface components {
              * @enum {string}
              */
             purpose: "agent_input" | "knowledge";
+        };
+        Finding: {
+            action?: string;
+            category?: string;
+            /** Format: int32 */
+            count?: number;
         };
         FlagOutcome: {
             /** Format: double */
@@ -9226,6 +9289,12 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ShapeCount: {
+            category?: string;
+            /** Format: int64 */
+            count?: number;
+            shape?: string;
+        };
         ShareKinds: {
             /** @example 0.00 */
             cacheWrite?: string | null;
@@ -9415,6 +9484,8 @@ export interface components {
             serverUrl?: string;
         };
         StartPlatformBindingRequest: {
+            /** @description The id of the organization's Microsoft 365 OAuth client registration this approval applies to: the 2kw.ai app's, to approve a wider choice, or the organization's own app's, to switch to the 2kw.ai app. Leave it out for a first connection. */
+            registrationId?: string;
             /** @description The console's Microsoft return page, on the console's own address */
             returnTo: string;
             /** @description The chosen Microsoft 365 permissions, the same set an own-app registration takes */
@@ -9426,6 +9497,13 @@ export interface components {
         StartTopUpRequest: {
             /** Format: int32 */
             packs: number;
+        };
+        Stats: {
+            characters?: components["schemas"]["DailyScan"][];
+            counts?: components["schemas"]["DailyCount"][];
+            /** Format: date */
+            from?: string;
+            shapes?: components["schemas"]["ShapeCount"][];
         };
         StreamOptions: {
             include_usage?: boolean;
@@ -9526,6 +9604,17 @@ export interface components {
             message?: string;
             models?: string[];
             success?: boolean;
+        };
+        TestRequest: {
+            settings?: {
+                [key: string]: unknown;
+            };
+            text: string;
+        };
+        TestResult: {
+            blocked?: string[];
+            findings?: components["schemas"]["Finding"][];
+            masked?: string;
         };
         TestSchemaRequest: {
             jsonSchema: components["schemas"]["JsonNode"];
@@ -12738,6 +12827,15 @@ export interface operations {
                     "*/*": components["schemas"]["PlatformBindingStarted"];
                 };
             };
+            /** @description registrationId names no Microsoft 365 registration of the organization: neither the 2kw.ai app's nor its own app's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformBindingStarted"];
+                };
+            };
             /** @description The 2kw.ai app is turned off, or the organization's host list is full */
             409: {
                 headers: {
@@ -12780,7 +12878,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlatformBindingCompleted"];
                 };
             };
-            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, or the organization uses its own app for that Microsoft organization; the message says which */
+            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, the organization uses its own app for that Microsoft organization (switch with registrationId), or the registration named by registrationId changed or is another Microsoft organization's; the message says which */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -12822,7 +12920,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlatformBindingStarted"];
                 };
             };
-            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, or the organization uses its own app for that Microsoft organization; the message says which */
+            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, the organization uses its own app for that Microsoft organization (switch with registrationId), or the registration named by registrationId changed or is another Microsoft organization's; the message says which */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -12864,7 +12962,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlatformBindingConfirmation"];
                 };
             };
-            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, or the organization uses its own app for that Microsoft organization; the message says which */
+            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, the organization uses its own app for that Microsoft organization (switch with registrationId), or the registration named by registrationId changed or is another Microsoft organization's; the message says which */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17546,6 +17644,50 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Stats"];
+                };
+            };
+        };
+    };
+    test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestResult"];
                 };
             };
         };

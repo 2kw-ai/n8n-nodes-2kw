@@ -2,7 +2,8 @@ import { INodeProperties } from 'n8n-workflow';
 
 const showSendMessage = { resource: ['agent'], operation: ['sendMessage'] };
 const showDecideApproval = { resource: ['agent'], operation: ['decideApproval'] };
-const showAgentRun = { resource: ['agent'], operation: ['sendMessage', 'decideApproval'] };
+const showContinueRun = { resource: ['agent'], operation: ['continueRun'] };
+const showAgentRun = { resource: ['agent'], operation: ['sendMessage', 'decideApproval', 'continueRun'] };
 
 const returnPausedRuns: INodeProperties = {
   displayName: 'Return Paused Runs',
@@ -10,7 +11,7 @@ const returnPausedRuns: INodeProperties = {
   type: 'boolean',
   default: false,
   description:
-    'Whether to return a paused run as an item (status requires_action) instead of failing. An approval pause (pendingApprovals) or a connector the user must connect in chat (pendingConnections) is continued with Agent › Decide Approval or a Send Message with Previous Response ID. A connector question (pendingInputs) is answered only by the user who started the run, in chat at its answerUrl, and the run continues there',
+    'Whether to return a paused run as an item (status requires_action) instead of failing. An approval pause (pendingApprovals) or a connector the user must connect in chat (pendingConnections) is continued with Agent › Decide Approval or a Send Message with Previous Response ID. A run paused at its limit (continueRequestId) is continued or stopped with Agent › Continue Run. A connector question (pendingInputs) is answered only by the user who started the run, in chat at its answerUrl, and the run continues there',
 };
 
 const simplifyOutput: INodeProperties = {
@@ -51,6 +52,12 @@ export const agentOperations: INodeProperties = {
   displayOptions: { show: { resource: ['agent'] } },
   default: 'sendMessage',
   options: [
+    {
+      name: 'Continue Run',
+      value: 'continueRun',
+      description: 'Continue or stop a run that paused at its limit',
+      action: 'Continue or stop a paused agent run',
+    },
     {
       name: 'Decide Approval',
       value: 'decideApproval',
@@ -148,6 +155,14 @@ export const agentFields: INodeProperties[] = [
       },
       conversationMode,
       {
+        displayName: 'Pause at the Limit',
+        name: 'pauseAtLimit',
+        type: 'boolean',
+        default: false,
+        description:
+          'Whether a very long run pauses at its limit and waits to be continued or stopped with Agent › Continue Run, instead of ending incomplete',
+      },
+      {
         displayName: 'Previous Response ID',
         name: 'previousResponseId',
         type: 'string',
@@ -165,9 +180,33 @@ export const agentFields: INodeProperties[] = [
     required: true,
     default: '',
     placeholder: 'resp_...',
-    displayOptions: { show: showDecideApproval },
+    displayOptions: { show: { resource: ['agent'], operation: ['decideApproval', 'continueRun'] } },
     description:
-      'The paused run to continue: the responseId of a Send Message (or Decide Approval) item returned with Return Paused Runs on',
+      'The paused run to continue: the responseId of a Send Message (or Decide Approval or Continue Run) item returned with Return Paused Runs on',
+  },
+  {
+    displayName: 'Continue Request ID',
+    name: 'continueRequestId',
+    type: 'string',
+    required: true,
+    default: '',
+    placeholder: 'cr_...',
+    displayOptions: { show: showContinueRun },
+    description: 'The continueRequestId of the paused item, returned with Return Paused Runs on',
+  },
+  {
+    displayName: 'Action',
+    // Not `action`: n8n's linter reads a parameter of that name as an operation list.
+    name: 'continueAction',
+    type: 'options',
+    required: true,
+    default: 'continue',
+    displayOptions: { show: showContinueRun },
+    description: 'What to do with the run that paused at its limit',
+    options: [
+      { name: 'Continue', value: 'continue', description: 'Let the agent keep working' },
+      { name: 'Stop', value: 'stop', description: 'End the run; the agent answers with what it has so far' },
+    ],
   },
   {
     displayName: 'Decision',
@@ -208,5 +247,14 @@ export const agentFields: INodeProperties[] = [
     default: {},
     displayOptions: { show: showDecideApproval },
     options: [conversationMode, returnPausedRuns, simplifyOutput],
+  },
+  {
+    displayName: 'Options',
+    name: 'continueOptions',
+    type: 'collection',
+    placeholder: 'Add Option',
+    default: {},
+    displayOptions: { show: showContinueRun },
+    options: [returnPausedRuns, simplifyOutput],
   },
 ];

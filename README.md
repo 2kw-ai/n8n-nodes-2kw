@@ -74,8 +74,9 @@ Agent, Label, Schema, Prompt, Schema Version, and Prompt Label fields are **sear
 
 | Resource | Operation | Notes |
 | --- | --- | --- |
+| Agent | Continue Run | Continues or stops a run that paused at its limit. Required: `Agent`, `Response ID`, `Continue Request ID`, `Action` (`Continue` / `Stop`, default continue). Optional: `Label` (the one the run used). Options: `Return Paused Runs`, `Simplify Output`. See [Long runs](#long-runs). |
 | Agent | Decide Approval | Approves or rejects every pending approval of a paused run and continues it. Required: `Agent`, `Response ID`, `Decision` (`Approve All` / `Reject All`, default reject). Optional: `Label` (the one the run used), `Reason`, `Remember for Conversation` (approvals only). Options: `Mode`, `Return Paused Runs`, `Simplify Output`. See [Human approval from a workflow](#human-approval-from-a-workflow). |
-| Agent | Send Message | Runs one turn of a stored agent. `Agent` and `Label` are pickers (empty label = latest). Options: `Binary Properties` (comma-separated, uploaded as attachments), `Conversation ID`, `Mode`, `Previous Response ID`, `Return Paused Runs`, `Simplify Output`. Fails if the agent pauses unless `Return Paused Runs` is on — see [Agents in n8n](#agents-in-n8n). |
+| Agent | Send Message | Runs one turn of a stored agent. `Agent` and `Label` are pickers (empty label = latest). Options: `Binary Properties` (comma-separated, uploaded as attachments), `Conversation ID`, `Mode`, `Pause at the Limit`, `Previous Response ID`, `Return Paused Runs`, `Simplify Output`. Fails if the agent pauses unless `Return Paused Runs` is on — see [Agents in n8n](#agents-in-n8n). |
 | Schema | Get | Searchable picker. Returns schema metadata + active version. |
 | Prompt | Get | Searchable picker. Returns prompt metadata. |
 | Prompt | Compile | Compiles a prompt with a `Variables` JSON map. Optional `Version ID` (string) or `Label` (picker, depends on prompt). |
@@ -125,6 +126,10 @@ It fails the item when:
 - the continued run asks for a client-side tool, which n8n still cannot execute. A turn can wait for approvals and a client-side tool at once; deciding the approvals does not run the client-side tool.
 
 Approvals remain a human decision. Do not give Decide Approval to an AI Agent as a tool, and do not wire it to approve without asking someone. For tools that should run without a person, set them to Always allow in the agent's policy, where the deployment offers it ([Approvals](https://docs.2kw.ai/agents/approvals)).
+
+### Long runs
+
+A very long run ends `incomplete` at its limit by default. Turn on **Pause at the Limit** in Send Message to have it pause there instead, waiting to be continued or stopped. Without **Return Paused Runs** the item then fails with `The run paused at its limit; use Continue Run`. With it, the paused item carries `status: requires_action`, its `responseId` and `continueRequestId`. Route on a non-empty `continueRequestId`, and pass the run to **Agent › Continue Run** with the same agent and label, **Response ID** `{{ $json.responseId }}`, **Continue Request ID** `{{ $json.continueRequestId }}` and **Action** `Continue` (the agent keeps working) or `Stop` (it answers with what it has so far). Continue Run returns the run in Send Message's output shape; a continued run can pause again. A run takes one answer: a second one fails the item.
 
 ### Connectors that need a person's sign-in
 
