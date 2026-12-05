@@ -236,7 +236,7 @@ export interface paths {
         };
         /**
          * List an agent's skills
-         * @description The skills bound by the version of an agent that users get (its Live version), in authored order, as {name, description, versionNumber, ref, sourcePluginId, pluginName}. Readable by every organization member including the chat-only USER role, which cannot read the version itself. An agent with no published version, or one binding nothing, returns an empty list rather than a 404. A binding whose skill is archived or no longer resolves is omitted. A binding whose skill has a minimum role above the caller's is omitted. 404 for an agent of another organization.
+         * @description The skills bound by the version of an agent that users get (its Live version), in authored order, as {name, description, versionNumber, ref, sourcePluginId, pluginName, follows, liveMode}. Readable by every organization member including the chat-only USER role, which cannot read the version itself. An agent with no published version, or one binding nothing, returns an empty list rather than a 404. A binding whose skill is archived or no longer resolves is omitted. A binding whose skill has a minimum role above the caller's is omitted. 404 for an agent of another organization.
          */
         get: operations["listAgentSkills"];
         put?: never;
@@ -4799,6 +4799,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/skills/{id}/labels/live/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List skill Live history
+         * @description Who put which version of the skill live, rolled it back or let it follow latest again, newest first, with the version numbers before and after, the Live mode it left and the note.
+         */
+        get: operations["listSkillLiveHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/skills/{id}/labels/{name}": {
         parameters: {
             query?: never;
@@ -4807,7 +4827,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Move a skill label */
+        /**
+         * Move a skill label
+         * @description Repoint a label to another version. The 'latest' and 'plugin' labels are system-managed. On the 'live' label this is Go live: ADMIN or OWNER only (403 GO_LIVE_REQUIRES_ADMIN otherwise). Send skillVersionId to put that version live and pin it there (an older version is a roll back): every agent whose skill row follows Live then runs it. Send liveMode follows_latest without a version to let Live move with every save again. Send expectedVersionId and expectedLiveMode as you read them: if Live changed since, the request answers 409 LIVE_CHANGED. 409 LIVE_NOT_ACTIVE while Live is not active yet. A request that changes neither the version nor the mode changes nothing.
+         */
         put: operations["updateSkillLabel"];
         post?: never;
         /** Delete a skill label */
@@ -4906,6 +4929,26 @@ export interface paths {
          * @description Creates a new version with this version's content and points latest at it. When the content equals the newest version, that version is returned and latest moves to it.
          */
         post: operations["restoreSkillVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/skills/{skillId}/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the agents a skill Go live reaches
+         * @description The agents whose Live version has a row on this skill's Live, with the skill version each runs now and would run after putting versionId live (omit it for Follow latest). Rows on the skill's latest are listed too, as unchanged: they already get every save. Rows on a fixed version or another label are not listed. Live rows first, then by agent name.
+         */
+        get: operations["getSkillReach"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5383,11 +5426,24 @@ export interface components {
         };
         AgentSkillDTO: {
             description?: string;
+            /**
+             * @description What the row follows: latest (every save of the skill), live (the version an admin put live), label (another label), or fixed (one version).
+             * @enum {string}
+             */
+            follows?: "latest" | "live" | "label" | "fixed";
+            /**
+             * @description On a live row, whether the skill's Live follows latest or is pinned; null otherwise.
+             * @enum {string}
+             */
+            liveMode?: "follows_latest" | "pinned";
             name?: string;
             pluginName?: string;
             ref?: string;
             sourcePluginId?: string;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The skill version this row runs right now.
+             */
             versionNumber?: number;
         };
         AgentVersionDTO: {
@@ -8407,6 +8463,42 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PageSkillLabelEventDTO: {
+            content?: components["schemas"]["SkillLabelEventDTO"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableObject"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortObject"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageSkillReachDTO: {
+            content?: components["schemas"]["SkillReachDTO"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableObject"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortObject"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PageSkillVersionDTO: {
             content?: components["schemas"]["SkillVersionDTO"][];
             empty?: boolean;
@@ -9336,6 +9428,11 @@ export interface components {
             id?: string;
             /** Format: int32 */
             latestVersionNumber?: number;
+            /**
+             * @description Whether Live moves with every save (follows_latest) or stays where an admin put it (pinned). Null until Live is active.
+             * @enum {string}
+             */
+            liveMode?: "follows_latest" | "pinned";
             /** @enum {string} */
             minRole?: "USER" | "MEMBER" | "ADMIN" | "OWNER";
             name?: string;
@@ -9363,8 +9460,29 @@ export interface components {
             name?: string;
             skillId?: string;
             skillVersionId?: string;
+            /** @description Moved only by the platform (latest, plugin, live); not editable as a label. */
+            systemManaged?: boolean;
             /** Format: int32 */
             versionNumber?: number;
+        };
+        SkillLabelEventDTO: {
+            actorId?: string;
+            actorKind?: string;
+            /** Format: date-time */
+            at?: string;
+            fromVersionId?: string;
+            /** Format: int32 */
+            fromVersionNumber?: number;
+            id?: string;
+            kind?: string;
+            label?: string;
+            /** @enum {string} */
+            liveMode?: "follows_latest" | "pinned";
+            note?: string;
+            skillId?: string;
+            toVersionId?: string;
+            /** Format: int32 */
+            toVersionNumber?: number;
         };
         SkillOutcome: {
             directory?: string;
@@ -9374,6 +9492,18 @@ export interface components {
             skipped?: components["schemas"]["SkippedFile"][];
             /** Format: int32 */
             versionNumber?: number;
+        };
+        SkillReachDTO: {
+            agentId?: string;
+            agentName?: string;
+            /** Format: int32 */
+            agentVersionNumber?: number;
+            /** @enum {string} */
+            follows?: "live" | "latest";
+            /** Format: int32 */
+            versionAfter?: number;
+            /** Format: int32 */
+            versionBefore?: number;
         };
         SkillResource: {
             mediaType?: string;
@@ -9436,6 +9566,7 @@ export interface components {
             fork_of_plugin?: string;
             /** Format: int32 */
             from?: number;
+            live_unchanged?: boolean;
             moves?: string[];
             name?: string;
         };
@@ -9987,7 +10118,22 @@ export interface components {
             schemaVersionId: string;
         };
         UpdateSkillLabelRequest: {
-            skillVersionId: string;
+            /**
+             * @description Live label only: the Live mode you saw. If it has changed since, the request answers 409.
+             * @enum {string}
+             */
+            expectedLiveMode?: "follows_latest" | "pinned";
+            /** @description Live label only: the Live version you saw. If Live has moved since, the request answers 409. */
+            expectedVersionId?: string;
+            /**
+             * @description Live label only: pinned keeps agents on skillVersionId (the default when a version is sent); follows_latest moves Live with every save and takes no version.
+             * @enum {string}
+             */
+            liveMode?: "follows_latest" | "pinned";
+            /** @description Live label only: why, shown in the Live history. */
+            note?: string;
+            /** @description The version the label points at. Required, except for Follow latest on the live label. */
+            skillVersionId?: string;
         };
         UpdateSkillRequest: {
             name?: string;
@@ -19887,6 +20033,30 @@ export interface operations {
             };
         };
     };
+    listSkillLiveHistory: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageSkillLabelEventDTO"];
+                };
+            };
+        };
+    };
     updateSkillLabel: {
         parameters: {
             query?: never;
@@ -20086,6 +20256,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SkillVersionDTO"];
+                };
+            };
+        };
+    };
+    getSkillReach: {
+        parameters: {
+            query: {
+                /** @description The skill version to put live; omit for the version latest names now. */
+                versionId?: string;
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path: {
+                skillId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageSkillReachDTO"];
                 };
             };
         };
