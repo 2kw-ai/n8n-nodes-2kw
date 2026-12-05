@@ -88,7 +88,7 @@ export interface paths {
         };
         /**
          * Get agent tool availability
-         * @description Whether this deployment runs the Bash tool, accepts Always allow for write tools and single tools, and lets agents mark connector tools as always loaded, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable. Where alwaysLoadedToolsAvailable is false, a write that adds or changes always_loaded_tools is refused; where it is true, it is accepted.
+         * @description Whether this deployment runs the Bash tool, accepts Always allow for write tools and single tools, lets agents mark connector tools as always loaded, and whether agents can be restricted to teams, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable. Where alwaysLoadedToolsAvailable is false, a write that adds or changes always_loaded_tools is refused; where it is true, it is accepted.
          */
         get: operations["getAgentAvailability"];
         put?: never;
@@ -364,8 +364,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Activate version
-         * @description Re-activate a historical version by creating a copy at the head.
+         * Restore version
+         * @description Restore a historical version: saves its configuration as a new version and points latest at it.
          */
         put: operations["activateVersion_2"];
         post?: never;
@@ -432,12 +432,12 @@ export interface paths {
         };
         /**
          * Get agent access
-         * @description Who may use the agent: everyone in the organization, or members of the listed teams. Administrators and owners reach every agent. 404 for an agent the caller cannot reach.
+         * @description Who may use the agent: everyone in the organization, or members of the listed teams. Administrators and owners reach every agent. 404 for an agent the caller cannot reach. The ETag names this state; send it back as If-Match when you change it.
          */
         get: operations["getAgentAccess"];
         /**
          * Set agent access
-         * @description Replace who may use the agent. `organization` opens it to every member and takes no teams; `restricted` limits it to members of `teamIds`, and with no team to administrators and owners. Administrators and owners only. The organization's default agent cannot be restricted (409); choose another default first.
+         * @description Replace who may use the agent. `organization` opens it to every member and takes no teams; `restricted` limits it to members of `teamIds`, and with no team to administrators and owners. Administrators and owners only. The organization's default agent cannot be restricted (409); choose another default first. With If-Match (the ETag of a GET) the change applies only if nobody changed the access since, else 412.
          */
         put: operations["setAgentAccess"];
         post?: never;
@@ -3968,8 +3968,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Activate version
-         * @description Re-activate a historical version by creating a copy.
+         * Restore version
+         * @description Restore a historical version: saves its content as a new version and points latest at it.
          */
         put: operations["activateVersion_1"];
         post?: never;
@@ -4559,8 +4559,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Activate version
-         * @description Re-activate a historical version by creating a new version as a copy. Preserves audit trail.
+         * Restore version
+         * @description Restore a historical version: saves its schema as a new version and points latest at it.
          */
         put: operations["activateVersion"];
         post?: never;
@@ -5233,6 +5233,8 @@ export interface components {
             bashAvailable: boolean;
             /** @description Whether this deployment accepts Always allow for write tools and single tools. */
             policyLoosenAvailable: boolean;
+            /** @description Whether agents can be restricted to teams in this organization's deployment. */
+            teamRestrictionAvailable: boolean;
         };
         AgentCatalogEditorDTO: {
             latest?: components["schemas"]["AgentCatalogEditorLatest"];
@@ -6227,6 +6229,7 @@ export interface components {
         ConversationBackbone: {
             active_run?: components["schemas"]["ConversationActiveRun"];
             agent_id?: string;
+            agent_name?: string;
             failed_turn?: components["schemas"]["ConversationFailedTurn"];
             head_response_id?: string;
             /** Format: int64 */
@@ -9031,6 +9034,8 @@ export interface components {
              * @description When the next run is due; null when the task is not active or runs only on demand. Runs may start some minutes after this time.
              */
             next_run_at?: string;
+            /** @description The run that has not ended yet, or null. While it is open, a new run of the task does not start: Run now answers previous_run_open and a scheduled run is skipped. */
+            open_run?: components["schemas"]["ScheduledTaskOpenRun"];
             /** @description Connectors you need to connect, allow or reconnect before the first run; empty once the task has run. */
             preflight?: components["schemas"]["ScheduledTaskPreflight"][];
             recurrence?: components["schemas"]["Recurrence"];
@@ -9053,6 +9058,14 @@ export interface components {
             conversation_id?: string;
             /** @enum {string} */
             outcome?: "accepted" | "done" | "failed" | "canceled" | "skipped_previous_open" | "skipped_disabled" | "skipped_unavailable" | "skipped_limit" | "skipped_billing" | "missed";
+        };
+        ScheduledTaskOpenRun: {
+            conversation_id?: string;
+            /**
+             * @description working, or what the run waits for from you: an approval, your input, a connector sign-in, or your go-ahead to continue.
+             * @enum {string}
+             */
+            state?: "working" | "waiting_approval" | "waiting_input" | "waiting_sign_in" | "waiting_continue";
         };
         ScheduledTaskPreflight: {
             /** @enum {string} */
@@ -9484,6 +9497,8 @@ export interface components {
             serverUrl?: string;
         };
         StartPlatformBindingRequest: {
+            /** @description Set to true to connect another Microsoft organization: an approval for one this organization has already connected is then refused, and its settings stay as they were. Not together with registrationId. */
+            newOrganization?: boolean;
             /** @description The id of the organization's Microsoft 365 OAuth client registration this approval applies to: the 2kw.ai app's, to approve a wider choice, or the organization's own app's, to switch to the 2kw.ai app. Leave it out for a first connection. */
             registrationId?: string;
             /** @description The console's Microsoft return page, on the console's own address */
@@ -10796,7 +10811,9 @@ export interface operations {
     setAgentAccess: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string;
+            };
             path: {
                 id: string;
             };
@@ -12809,7 +12826,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlatformBindingStarted"];
                 };
             };
-            /** @description returnTo is not the console's Microsoft return page, or the permissions are not a set the Add Microsoft 365 dialog can make */
+            /** @description returnTo is not the console's Microsoft return page, the permissions are not a set the Add Microsoft 365 dialog can make, or registrationId and newOrganization are both set */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12878,7 +12895,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlatformBindingCompleted"];
                 };
             };
-            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, the organization uses its own app for that Microsoft organization (switch with registrationId), or the registration named by registrationId changed or is another Microsoft organization's; the message says which */
+            /** @description The 2kw.ai app is turned off, or the approval was declined, expired, already used, not an administrator's, the organization uses its own app for that Microsoft organization (switch with registrationId), or the registration named by registrationId changed or is another Microsoft organization's; the message says which. PLATFORM_ORGANIZATION_CONNECTED: the approval was started with newOrganization for a Microsoft organization this organization has already connected; its settings stay as they were */
             409: {
                 headers: {
                     [name: string]: unknown;
