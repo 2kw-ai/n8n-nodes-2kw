@@ -9026,6 +9026,8 @@ export interface components {
             id?: string;
             /** @description The message each run starts with. */
             instructions?: string;
+            /** @description The newest ended run, when last_run is a slot skipped because that run was still open and no run is open now; null otherwise. */
+            last_chat?: components["schemas"]["ScheduledTaskLastRun"];
             /** @description The newest run or skip, or null before the first. */
             last_run?: components["schemas"]["ScheduledTaskLastRun"];
             name?: string;
