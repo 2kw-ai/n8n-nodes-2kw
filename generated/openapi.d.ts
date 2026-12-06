@@ -6547,7 +6547,7 @@ export interface components {
             background?: boolean;
             conversation?: string;
             /** @description The turn's input: a string, or an array of items */
-            input?: string | (components["schemas"]["ApprovalRequestItem"] | components["schemas"]["ApprovalResponseItem"] | components["schemas"]["BatchCardItem"] | components["schemas"]["CanvasItem"] | components["schemas"]["CanvasSelectionItem"] | components["schemas"]["CitationItem"] | components["schemas"]["ConnectorAuthRequestItem"] | components["schemas"]["ContinueRequestItem"] | components["schemas"]["ContinueResponseItem"] | components["schemas"]["CtxItem"] | components["schemas"]["FunctionCallItem"] | components["schemas"]["FunctionCallOutputItem"] | components["schemas"]["InputRequestItem"] | components["schemas"]["InputResponseItem"] | components["schemas"]["McpApprovalRequestItem"] | components["schemas"]["McpApprovalResponseItem"] | components["schemas"]["McpCallItem"] | components["schemas"]["McpListToolsItem"] | components["schemas"]["MessageItem"] | components["schemas"]["ModeItem"] | components["schemas"]["ReasoningItem"] | components["schemas"]["SkillItem"] | components["schemas"]["ToolImageItem"] | components["schemas"]["UiItem"])[];
+            input?: string | (components["schemas"]["ApprovalRequestItem"] | components["schemas"]["ApprovalResponseItem"] | components["schemas"]["BatchCardItem"] | components["schemas"]["CanvasItem"] | components["schemas"]["CanvasSelectionItem"] | components["schemas"]["CitationItem"] | components["schemas"]["ConnectorAuthRequestItem"] | components["schemas"]["ContinueRequestItem"] | components["schemas"]["ContinueResponseItem"] | components["schemas"]["CtxItem"] | components["schemas"]["FunctionCallItem"] | components["schemas"]["FunctionCallOutputItem"] | components["schemas"]["InputRequestItem"] | components["schemas"]["InputResponseItem"] | components["schemas"]["McpApprovalRequestItem"] | components["schemas"]["McpApprovalResponseItem"] | components["schemas"]["McpCallItem"] | components["schemas"]["McpListToolsItem"] | components["schemas"]["MessageItem"] | components["schemas"]["ModeItem"] | components["schemas"]["NoticeItem"] | components["schemas"]["ReasoningItem"] | components["schemas"]["SkillItem"] | components["schemas"]["ToolImageItem"] | components["schemas"]["UiItem"])[];
             instructions?: string;
             /** Format: int32 */
             max_output_tokens?: number;
@@ -7937,6 +7937,16 @@ export interface components {
             object?: string;
             owned_by?: string;
         };
+        NoticeItem: {
+            type: "NoticeItem";
+        } & (Omit<components["schemas"]["ResponseItem"], "type"> & {
+            /**
+             * @description What happened. workspace_too_large: the conversation's workspace is too large to save, so changes made since the last successful save may be lost. Delete large files the agent no longer needs to keep saving.
+             * @enum {string}
+             */
+            code: "workspace_too_large";
+            id: string;
+        });
         OperationsSummaryDTO: {
             /** Format: double */
             avgDurationMs?: number;
