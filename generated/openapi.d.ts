@@ -5528,6 +5528,8 @@ export interface components {
             policy_class?: string;
             preview?: components["schemas"]["SkillsApplyPreview"];
             reason?: string;
+            /** @description True when the tool receives placeholders such as [EMAIL_1] instead of the protected values. Absent otherwise. */
+            receives_placeholders?: boolean;
             scheduled_task_apply?: components["schemas"]["ScheduledTaskApplyPreview"];
             status?: string;
             tool?: string;
@@ -7651,6 +7653,8 @@ export interface components {
             id: string;
             name: string;
             policy_class?: string;
+            /** @description True when the tool receives placeholders such as [EMAIL_1] instead of the protected values. Absent otherwise. */
+            receives_placeholders?: boolean;
             /** @description Which remember scopes this approval may be answered with. Absent: only the chat. */
             remember_options?: string[];
             requester?: components["schemas"]["InputRequester"];
