@@ -3691,6 +3691,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/privacy-filter/effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an agent's effective privacy filter settings
+         * @description The privacy filter settings the agent's turns run with today: the organization's settings merged with the agent's own, per field the stricter value, so an agent is never weaker than the organization. `version` is a label or `v<number>`; omit it for the version a chat runs. 404 when the agent, label or version does not exist or the caller may not read the agent.
+         */
+        get: operations["effective"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/privacy-filter/stats": {
         parameters: {
             query?: never;
@@ -3722,7 +3742,7 @@ export interface paths {
         put?: never;
         /**
          * Test the privacy filter
-         * @description Shows how a text would reach the AI model under the organization's privacy filter settings, or under the unsaved settings in `settings` (the shape of the `privacy.filter` setting, validated like a save). Off and Measure are tested as Recommended. The text is never stored. At most 50,000 characters; rate limited per organization.
+         * @description Shows how a text would reach the AI model under the organization's privacy filter settings, or under the unsaved settings in `settings` (the shape of the `privacy.filter` setting, validated like a save). With `agent`, that agent's own settings apply on top. Off and Measure are tested as Recommended. The text is never stored. At most 50,000 characters; rate limited per organization.
          */
         post: operations["test"];
         delete?: never;
@@ -5342,6 +5362,8 @@ export interface components {
             /** @description Model and run options. Every run reads `reasoning.effort` and `maxToolRounds`. `maxToolRounds`: maximum rounds of tool calls one request may take, 1 to 100; the platform default applies when absent. Also bounded by the deployment's run limit. Sending `options` replaces the whole object: a key left out is removed. */
             options?: components["schemas"]["JsonNode"];
             organizationId?: string;
+            /** @description The agent's own privacy filter settings. They can only make the organization's privacy filter stricter for this agent, never weaker, and switch it on for this agent when the organization has it off. Fields: `mode` (`measure`, `recommended`, `strict`); `categories` (per category `replace` or `block`, only with mode `recommended` or `strict`); `alwaysProtect` (`terms` and `shapes`, each entry `{value, action}` with action `replace` or `block`); `untrusted` (connector ids and function-tool hosts the organization trusts that receive placeholders in this agent's turns); `images` (`block`); `release` (`admins`, `nobody`); `notReleasable` (categories); `detectorUnavailable` (`block`). A looser value answers 422. On update and on a new version, an omitted field keeps the agent's current settings and `{}` removes them; each version keeps its own. */
+            privacy?: components["schemas"]["JsonNode"];
             /** @description Skills bound to the agent (#639): at most 20 entries, names unique, ref defaults to latest. */
             skills?: components["schemas"]["SkillBinding"][];
             /** @description The agent's tools: function tools, connectors and built-ins. An entry {"type": "backbone.agent", "name", "description"?, "requiresConfirmation"?, "config": {"agent_id"}} makes another published agent of the organization a sub-agent: the model hands it a task, optionally with files, and gets back its answer and the files it returns. At most 5 sub-agents per version and 5 calls per turn; a sub-agent has no sub-agents of its own, runs as the caller, cannot fetch web pages, and a step of it that needs a person's approval fails. Not available in embedded installations. */
@@ -5462,6 +5484,8 @@ export interface components {
             models?: string[];
             /** @description Model and run options. Every run reads `reasoning.effort` and `maxToolRounds`. `maxToolRounds`: maximum rounds of tool calls one request may take, 1 to 100; the platform default applies when absent. Also bounded by the deployment's run limit. Sending `options` replaces the whole object: a key left out is removed. */
             options?: components["schemas"]["JsonNode"];
+            /** @description The agent's own privacy filter settings. They can only make the organization's privacy filter stricter for this agent, never weaker, and switch it on for this agent when the organization has it off. Fields: `mode` (`measure`, `recommended`, `strict`); `categories` (per category `replace` or `block`, only with mode `recommended` or `strict`); `alwaysProtect` (`terms` and `shapes`, each entry `{value, action}` with action `replace` or `block`); `untrusted` (connector ids and function-tool hosts the organization trusts that receive placeholders in this agent's turns); `images` (`block`); `release` (`admins`, `nobody`); `notReleasable` (categories); `detectorUnavailable` (`block`). A looser value answers 422. On update and on a new version, an omitted field keeps the agent's current settings and `{}` removes them; each version keeps its own. */
+            privacy?: components["schemas"]["JsonNode"];
             /** @description Skills bound to this version (#639); ref is materialised on write. */
             skills?: components["schemas"]["SkillBinding"][];
             tools?: components["schemas"]["JsonNode"];
@@ -6438,6 +6462,8 @@ export interface components {
             /** @description Model and run options. Every run reads `reasoning.effort` and `maxToolRounds`. `maxToolRounds`: maximum rounds of tool calls one request may take, 1 to 100; the platform default applies when absent. Also bounded by the deployment's run limit. Sending `options` replaces the whole object: a key left out is removed. */
             options?: components["schemas"]["JsonNode"];
             organizationId?: string;
+            /** @description The agent's own privacy filter settings. They can only make the organization's privacy filter stricter for this agent, never weaker, and switch it on for this agent when the organization has it off. Fields: `mode` (`measure`, `recommended`, `strict`); `categories` (per category `replace` or `block`, only with mode `recommended` or `strict`); `alwaysProtect` (`terms` and `shapes`, each entry `{value, action}` with action `replace` or `block`); `untrusted` (connector ids and function-tool hosts the organization trusts that receive placeholders in this agent's turns); `images` (`block`); `release` (`admins`, `nobody`); `notReleasable` (categories); `detectorUnavailable` (`block`). A looser value answers 422. On update and on a new version, an omitted field keeps the agent's current settings and `{}` removes them; each version keeps its own. */
+            privacy?: components["schemas"]["JsonNode"];
             /** @description Skills bound to the agent (#639): at most 20 entries, names unique, ref defaults to latest. */
             skills?: components["schemas"]["SkillBinding"][];
             /** @description The teams a restricted agent is open to. Leave empty for `organization`. */
@@ -6459,6 +6485,8 @@ export interface components {
             models?: string[];
             /** @description Model and run options. Every run reads `reasoning.effort` and `maxToolRounds`. `maxToolRounds`: maximum rounds of tool calls one request may take, 1 to 100; the platform default applies when absent. Also bounded by the deployment's run limit. Sending `options` replaces the whole object: a key left out is removed. */
             options?: components["schemas"]["JsonNode"];
+            /** @description The agent's own privacy filter settings. They can only make the organization's privacy filter stricter for this agent, never weaker, and switch it on for this agent when the organization has it off. Fields: `mode` (`measure`, `recommended`, `strict`); `categories` (per category `replace` or `block`, only with mode `recommended` or `strict`); `alwaysProtect` (`terms` and `shapes`, each entry `{value, action}` with action `replace` or `block`); `untrusted` (connector ids and function-tool hosts the organization trusts that receive placeholders in this agent's turns); `images` (`block`); `release` (`admins`, `nobody`); `notReleasable` (categories); `detectorUnavailable` (`block`). A looser value answers 422. On update and on a new version, an omitted field keeps the agent's current settings and `{}` removes them; each version keeps its own. */
+            privacy?: components["schemas"]["JsonNode"];
             /** @description Skills to bind (#639): [{ name, ref? }], at most 20, names unique, ref defaults to latest. */
             skills?: components["schemas"]["SkillBinding"][];
             /** @description The agent's tools: function tools, connectors and built-ins. An entry {"type": "backbone.agent", "name", "description"?, "requiresConfirmation"?, "config": {"agent_id"}} makes another published agent of the organization a sub-agent: the model hands it a task, optionally with files, and gets back its answer and the files it returns. At most 5 sub-agents per version and 5 calls per turn; a sub-agent has no sub-agents of its own, runs as the caller, cannot fetch web pages, and a step of it that needs a person's approval fails. Not available in embedded installations. */
@@ -6808,10 +6836,33 @@ export interface components {
             /** Format: int32 */
             versionNo?: number;
         };
+        EffectiveEntry: {
+            action?: string;
+            label?: string;
+            value?: string;
+        };
         EffectiveEvaluatorDTO: {
             evaluatorId?: string;
             isDefault?: boolean;
             taskTypes?: string[];
+        };
+        EffectiveLists: {
+            shapes?: components["schemas"]["EffectiveEntry"][];
+            terms?: components["schemas"]["EffectiveEntry"][];
+        };
+        EffectiveSettings: {
+            alwaysProtect?: components["schemas"]["EffectiveLists"];
+            applyToApi?: boolean;
+            categories?: {
+                [key: string]: string;
+            };
+            detectorUnavailable?: string;
+            images?: string;
+            keepReadable?: components["schemas"]["Lists"];
+            mode?: string;
+            notReleasable?: string[];
+            release?: string;
+            trusted?: string[];
         };
         EmbedConfigDTO: {
             /** @description Display name of the agent named by ?agent=, when it belongs to this installation's organisation */
@@ -7525,6 +7576,10 @@ export interface components {
             query: string;
             /** Format: int32 */
             topK?: number;
+        };
+        Lists: {
+            shapes?: string[];
+            terms?: string[];
         };
         LocalBridgeConfirmRequest: {
             /** @description The kid the member was shown */
@@ -9775,10 +9830,14 @@ export interface components {
             success?: boolean;
         };
         TestRequest: {
+            /** @description An agent id: its own privacy settings apply on top of the organization's. */
+            agent?: string;
             settings?: {
                 [key: string]: unknown;
             };
             text: string;
+            /** @description With `agent`: a label or `v<number>`; omit for the version a chat runs. */
+            version?: string;
         };
         TestResult: {
             blocked?: string[];
@@ -17866,6 +17925,29 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    effective: {
+        parameters: {
+            query: {
+                agent: string;
+                version?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EffectiveSettings"];
                 };
             };
         };
