@@ -18844,7 +18844,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description stream_unavailable: the response's events cannot be replayed; reason is off, no_event_log, truncated or expired. Read the conversation instead. */
+            /** @description stream_unavailable: the response's events cannot be replayed; reason is off, no_event_log, truncated, expired or busy (the log could not be read just now). Read the conversation instead. */
             409: {
                 headers: {
                     [name: string]: unknown;
