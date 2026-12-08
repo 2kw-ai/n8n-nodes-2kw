@@ -1609,7 +1609,7 @@ export interface paths {
         put?: never;
         /**
          * Create conversation
-         * @description Create a conversation whose id can be passed as the 'conversation' parameter on POST /v1/responses.
+         * @description Create a conversation whose id can be passed as the 'conversation' parameter on POST /v1/responses. With incognito: true it is an incognito chat: it appears in no conversation list, only its creator can read it, and it is closed when deleted or after one idle hour, then removed.
          */
         post: operations["create_9"];
         delete?: never;
@@ -1647,7 +1647,7 @@ export interface paths {
         };
         /**
          * Retrieve conversation
-         * @description Fetch a conversation by id.
+         * @description Fetch a conversation by id. An incognito chat is readable only by its creator, and only until it is closed.
          */
         get: operations["retrieve"];
         put?: never;
@@ -1658,7 +1658,7 @@ export interface paths {
         post: operations["update_8"];
         /**
          * Delete conversation
-         * @description Delete a conversation and the responses recorded against it.
+         * @description Delete a conversation and the responses recorded against it. Deleting an incognito chat closes it: a turn or write sent to it afterwards is refused with 409 INCOGNITO_CLOSED, and it is removed shortly after. Deleting it again answers the same.
          */
         delete: operations["delete_7"];
         options?: never;
@@ -6338,6 +6338,8 @@ export interface components {
             /** Format: int64 */
             created_at?: number;
             id?: string;
+            /** @description Backbone extension: true for an incognito chat, which only its creator can read and which is removed once it is closed. */
+            readonly incognito?: boolean;
             metadata?: components["schemas"]["JsonNode"];
             object?: string;
         };
@@ -6510,6 +6512,11 @@ export interface components {
             url: string;
         };
         CreateConversationRequest: {
+            /**
+             * @description Start an incognito chat: it is in no conversation list or search, only its creator can read it, it uses no memory and takes no attachments, and it is closed when deleted or after one idle hour, then removed. Needs a signed-in organization member; cannot be combined with items or metadata. Default false.
+             * @example true
+             */
+            incognito?: boolean;
             items?: components["schemas"]["JsonNode"];
             metadata?: components["schemas"]["JsonNode"];
         };
@@ -13615,6 +13622,24 @@ export interface operations {
                     "*/*": components["schemas"]["ConversationResource"];
                 };
             };
+            /** @description items were sent, or an incognito chat was asked for with metadata or by a caller that is not a signed-in organization member */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INCOGNITO_DISABLED: the organization turned incognito chats off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Surface creation rate exceeded for this installation and end-user */
             429: {
                 headers: {
@@ -13657,13 +13682,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description The conversation */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "*/*": components["schemas"]["ConversationResource"];
+                };
+            };
+            /** @description No such conversation, or an incognito chat of another member or already closed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -13705,13 +13739,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description The conversation was deleted, or the incognito chat closed */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "*/*": components["schemas"]["ConversationDeletedResource"];
+                };
+            };
+            /** @description No such conversation */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
