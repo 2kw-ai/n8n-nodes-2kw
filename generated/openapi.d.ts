@@ -7311,6 +7311,7 @@ export interface components {
             id?: string;
             object?: string;
             purpose?: string;
+            status?: string;
         };
         FileUploadRequest: {
             /** Format: binary */
