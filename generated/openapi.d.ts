@@ -88,7 +88,7 @@ export interface paths {
         };
         /**
          * Get agent tool availability
-         * @description Whether this deployment runs the Bash tool, accepts Always allow for write tools and single tools, lets agents mark connector tools as always loaded, and whether agents can be restricted to teams, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable. Where alwaysLoadedToolsAvailable is false, a write that adds or changes always_loaded_tools is refused; where it is true, it is accepted.
+         * @description Whether this deployment runs the Bash tool, accepts Always allow for write tools and single tools, lets agents mark connector tools as always loaded, and whether agents can be restricted to teams, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable. Where alwaysLoadedToolsAvailable is false, a write that adds or changes always_loaded_tools is refused; where it is true, it is accepted. The same holds for codeModeAvailable and a connector's code_mode.
          */
         get: operations["getAgentAvailability"];
         put?: never;
@@ -1040,7 +1040,7 @@ export interface paths {
         put?: never;
         /**
          * Chat completions
-         * @description OpenAI-compatible chat completions endpoint. Supports streaming (stream=true) and non-streaming. Model format: provider/model (e.g., openai/gpt-4o).
+         * @description OpenAI-compatible chat completions endpoint. Supports streaming (stream=true) and non-streaming. Model format: provider/model (e.g., openai/gpt-4o). Append :online to the model, or send plugins: [{"id": "web"}], to run a web search before the model call: the results are added to the last user message, the response lists them in web_search.sources, and message.annotations holds a url_citation for each one the answer links. The search is charged even when the model call fails. 503 search_unavailable when web search is unavailable; 400 provider_unavailable when search_provider_id names no search provider of your organization.
          */
         post: operations["chatCompletions"];
         delete?: never;
@@ -1568,6 +1568,26 @@ export interface paths {
         get: operations["listConnectorServers"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connectors/servers/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List who is connected to one MCP server
+         * @description Every member holding a connection to the server, active or waiting to sign in again, by user id with the connection's status and when it was made, and how many embedded-panel users are connected. Never a token or a grant. Give relayId for a server reached through a relay.
+         */
+        post: operations["listConnectorServerMembers"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2918,7 +2938,7 @@ export interface paths {
         head?: never;
         /**
          * Update knowledge base
-         * @description Apply the request's mutable fields and snapshot the result as the next configuration version. The embedding dimension cannot change.
+         * @description Apply the request's mutable fields and snapshot the result as the next configuration version. The embedding dimension cannot change, and the embedding provider and model change only while the knowledge base holds no documents (409 otherwise).
          */
         patch: operations["update_10"];
         trace?: never;
@@ -5294,6 +5314,8 @@ export interface components {
             alwaysLoadedToolsAvailable: boolean;
             /** @description Whether this deployment runs the Bash tool. Where it is false, a backbone.bash entry is stored but never offered to the model. */
             bashAvailable: boolean;
+            /** @description Whether agents on this deployment can switch on Code Mode for a connector (code_mode). Where it is false, a write that adds, changes or removes code_mode is refused. */
+            codeModeAvailable: boolean;
             /** @description Whether this deployment accepts Always allow for write tools and single tools. */
             policyLoosenAvailable: boolean;
             /** @description Whether agents can be restricted to teams in this organization's deployment. */
@@ -5892,6 +5914,8 @@ export interface components {
             /** Format: int32 */
             n?: number;
             parallel_tool_calls?: boolean;
+            /** @description Plugins for this request. The only one is web, which runs a web search before the model call. A model name ending in :online turns it on with its defaults. */
+            plugins?: components["schemas"]["ChatPlugin"][];
             /** Format: double */
             presence_penalty?: number;
             prompt_cache_key?: string;
@@ -5938,6 +5962,35 @@ export interface components {
             role?: string;
             tool_call_id?: string;
             tool_calls?: components["schemas"]["ToolCall"][];
+        };
+        /** @description A plugin for this request. The only plugin is web: a web search runs before the model call, its results are added to the last user message, and the response lists them in web_search. */
+        ChatPlugin: {
+            /** @description At most 10 hostnames whose results, and their subdomains', are dropped. */
+            exclude_domains?: string[];
+            /**
+             * @description The plugin. Only web is supported.
+             * @enum {string}
+             */
+            id: "web";
+            /** @description At most 10 hostnames; only results on them or their subdomains are used. */
+            include_domains?: string[];
+            /**
+             * Format: int32
+             * @description How many of the top results are read in full, 0 to 3. A page that cannot be read keeps its snippet. Defaults to 0.
+             */
+            max_pages?: number;
+            /**
+             * Format: int32
+             * @description Results added to the prompt, 1 to 10. Defaults to 5.
+             */
+            max_results?: number;
+            /** @description An extra instruction placed after the results warning, at most 2000 characters. */
+            search_prompt?: string;
+            /**
+             * Format: uuid
+             * @description One of your organization's search providers. Absent: the built-in web search.
+             */
+            search_provider_id?: string;
         };
         ChatTextContent: Omit<components["schemas"]["ChatContentPart"], "type"> & {
             text?: string;
@@ -6246,6 +6299,18 @@ export interface components {
             /** @enum {string} */
             signIn?: "required" | "none" | "unknown";
         };
+        ConnectorServerMember: {
+            /** Format: date-time */
+            connectedAt?: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "NEEDS_RECONSENT";
+            userId?: string;
+        };
+        ConnectorServerMembersDTO: {
+            members?: components["schemas"]["ConnectorServerMember"][];
+            /** Format: int32 */
+            panelUsers?: number;
+        };
         ConnectorSignInDTO: {
             issuer?: string;
             message?: string;
@@ -6278,9 +6343,20 @@ export interface components {
         };
         ConnectorTestToolDTO: {
             annotations?: components["schemas"]["JsonNode"];
+            codeMode: components["schemas"]["ConnectorToolCodeModeDTO"];
             description?: string;
             name?: string;
             toolClass?: string;
+        };
+        /** @description Whether a script can call this tool once Code Mode is on for its connector. */
+        ConnectorToolCodeModeDTO: {
+            /** @description Whether a script can call this tool once Code Mode is on for its connector. */
+            ready: boolean;
+            /**
+             * @description Why the tool is not ready: not_read_only (the server does not mark it read-only), no_output_schema (the server does not describe its output), output_schema_uncheckable (its output description cannot be checked), name_clash (its name clashes with another tool's). Null when it is ready.
+             * @enum {string|null}
+             */
+            reason?: "not_read_only" | "no_output_schema" | "output_schema_uncheckable" | "name_clash" | null;
         };
         ConsumerUsage: {
             /** @enum {string} */
@@ -7554,7 +7630,7 @@ export interface components {
             /** Format: int32 */
             embeddingDim: number;
             embeddingModel: string;
-            /** @description The provider that embeds this knowledge base's documents and queries: the id of one of the organization's provider rows, or `builtin` for the platform's built-in embedding models (text-embedding-3-small and text-embedding-3-large, charged per input token; GET /v1/providers/builtin/embedding-models lists them). Changing it on an update re-runs the model check on the new provider but re-embeds nothing: stored vectors stay comparable only if the new provider serves the same model at the same width. The safe way to move is a new knowledge base on the new provider, with the documents uploaded again. */
+            /** @description The provider that embeds this knowledge base's documents and queries: the id of one of the organization's provider rows, or `builtin` for the platform's built-in embedding models (text-embedding-3-small and text-embedding-3-large, charged per input token; GET /v1/providers/builtin/embedding-models lists them). It can change on an update only while the knowledge base holds no documents; otherwise a change of it or of embeddingModel is refused with a 409. Delete the documents first, or create a new knowledge base on the new provider and upload them again. */
             embeddingProviderId: string;
             hybridSearchEnabled?: boolean;
             name: string;
@@ -13557,6 +13633,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ConnectorServerDTO"][];
+                };
+            };
+        };
+    };
+    listConnectorServerMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisconnectAllRequest"];
+            };
+        };
+        responses: {
+            /** @description Who is connected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectorServerMembersDTO"];
+                };
+            };
+            /** @description serverUrl is not an absolute URL */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectorServerMembersDTO"];
+                };
+            };
+            /** @description Not an organization admin, or not signed in as one */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectorServerMembersDTO"];
+                };
+            };
+            /** @description No agent declares the server and nobody is connected to it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectorServerMembersDTO"];
                 };
             };
         };
