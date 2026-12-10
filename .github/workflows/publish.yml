@@ -99,13 +99,20 @@ jobs:
         env:
           PKG: ${{ steps.v.outputs.name }}@${{ steps.v.outputs.version }}
         run: |
-          # npm "processes" a fresh publish for minutes; the scanner reads the same
-          # metadata, so wait until the version resolves (up to 5 min) (#1894).
-          for i in $(seq 1 30); do
-            [ -n "$(npm view "$PKG" version 2>/dev/null)" ] && break
-            echo "Waiting for npm to serve $PKG ($i/30)."
+          # npm "processes" a fresh publish for minutes (#1894), and its metadata
+          # resolves before the tarball is served: the scanner's `npm pack` then
+          # gets E404 (#2230). Wait for both, up to 10 min.
+          SERVED=
+          for i in $(seq 1 60); do
+            TARBALL=$(npm view "$PKG" dist.tarball 2>/dev/null) || TARBALL=
+            [ -n "$TARBALL" ] && curl -fsSIL -o /dev/null "$TARBALL" 2>/dev/null && SERVED=1 && break
+            echo "Waiting for npm to serve $PKG ($i/60)."
             sleep 10
           done
+          if [ -z "$SERVED" ]; then
+            echo "::error::npm did not serve the tarball of $PKG within 10 min; the scan was not run."
+            exit 1
+          fi
           # npm's attestation endpoint lags the publish by a few seconds.
           for attempt in 1 2 3 4 5; do
             # The scanner exits 0 on a failed check too (0.42.0), so the verdict is
