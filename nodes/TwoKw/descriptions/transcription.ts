@@ -55,6 +55,7 @@ export const transcriptionFields: INodeProperties[] = [
     name: 'responseFormat',
     type: 'options',
     default: 'json',
+    description: 'The built-in whisper-1 answers JSON and Text; SRT, VTT and Verbose JSON need a BYOK model',
     options: [
       { name: 'JSON', value: 'json' },
       { name: 'SRT', value: 'srt' },
