@@ -420,7 +420,11 @@ export interface paths {
         delete: operations["delete_6"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Patch agent
+         * @description Turn A2A access on or off. Administrators and owners only.
+         */
+        patch: operations["patchAgent"];
         trace?: never;
     };
     "/v1/agents/{id}/access": {
@@ -5353,6 +5357,10 @@ export interface components {
             id?: string;
         };
         AgentDTO: {
+            /** @description Whether other platforms can call this agent over A2A with an organisation API key */
+            readonly a2aEnabled?: boolean;
+            /** @description The agent's A2A URL while A2A access is on; absent while it is off */
+            readonly a2aUrl?: string;
             /** @description Whether this deployment runs the Bash tool. Where it is false, a backbone.bash entry is stored but never offered to the model. */
             readonly bashAvailable?: boolean;
             /** Format: date-time */
@@ -6507,6 +6515,10 @@ export interface components {
             name: string;
         };
         CreateAgentRequest: {
+            /** @description Whether other platforms can call this agent over A2A with an organisation API key */
+            readonly a2aEnabled?: boolean;
+            /** @description The agent's A2A URL while A2A access is on; absent while it is off */
+            readonly a2aUrl?: string;
             /** @description Whether this deployment runs the Bash tool. Where it is false, a backbone.bash entry is stored but never offered to the model. */
             readonly bashAvailable?: boolean;
             /** Format: date-time */
@@ -8748,6 +8760,10 @@ export interface components {
             pairingExpiresAt?: string;
             pairingString?: string;
             surfaceOrigin?: string;
+        };
+        PatchAgentRequest: {
+            /** @description Whether other platforms can call this agent over A2A with an organisation API key */
+            a2aEnabled: boolean;
         };
         /** @description Pipeline options. Most apply to ocr/vlm pipelines. imageExportMode also applies on 'fast' when compound file attachments require advanced processing. */
         PipelineOptions: {
@@ -11088,6 +11104,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    patchAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchAgentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentDTO"];
+                };
             };
         };
     };
