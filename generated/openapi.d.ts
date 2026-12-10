@@ -1803,7 +1803,7 @@ export interface paths {
         };
         /**
          * List conversation items
-         * @description Fetch a conversation's items in replay order, oldest first. Each item also names the response it belongs to: `response_id`, `previous_response_id`, `logical_predecessor_id` (the response its turn continues from, null for the first turn), `turn_start` (true when the response carries a new user message rather than continuing a paused or tool round), `created_at` (Unix seconds: when a user message was sent, when an answer finished), `stopped` / `capped` for an answer that was stopped or cut short, and `acted` (true when the turn used a connected system, so running it again may repeat what it did). When a batch started from the conversation ends, the list also holds one `backbone:batch_summary` item with the batch's id, status and counts, at the time it ended. Paged by response: a page holds every item of up to `limit` responses (default 20, at most 100); pass the `response_id` of the last item you have as `after` while `has_more` is true.
+         * @description Fetch a conversation's items in replay order, oldest first. Each item also names the response it belongs to: `response_id`, `previous_response_id`, `logical_predecessor_id` (the response its turn continues from, null for the first turn), `turn_start` (true when the response carries a new user message rather than continuing a paused or tool round), `response_part` (`input` for what the response was sent, `output` for what it answered), `created_at` (Unix seconds: when a user message was sent, when an answer finished), `stopped` / `capped` for an answer that was stopped or cut short, and `acted` (true when the turn used a connected system, so running it again may repeat what it did). When a batch started from the conversation ends, the list also holds one `backbone:batch_summary` item with the batch's id, status and counts, at the time it ended. Paged by response: a page holds every item of up to `limit` responses (default 20, at most 100); pass the `response_id` of the last item you have as `after` while `has_more` is true.
          */
         get: operations["listConversationItems"];
         put?: never;
@@ -6404,6 +6404,7 @@ export interface components {
             last_reasoning_effort?: string;
             mode?: string;
             pause_reason?: string;
+            running_turn?: components["schemas"]["ConversationRunningTurn"];
             scheduled_task?: components["schemas"]["ConversationScheduledTask"];
             status?: string;
         };
@@ -6450,6 +6451,13 @@ export interface components {
             readonly incognito?: boolean;
             metadata?: components["schemas"]["JsonNode"];
             object?: string;
+        };
+        /** @description The running response a client can follow while the conversation's newest turn has not ended. Only a single conversation's read carries it, never a list row */
+        ConversationRunningTurn: {
+            /** @description Whether its events can be followed now. When false, read the conversation again until the turn ends */
+            can_follow?: boolean;
+            /** @description The running response; follow it with GET /v1/responses/{id}?stream=true */
+            response_id?: string;
         };
         ConversationScheduledTask: {
             /** Format: date-time */
