@@ -88,7 +88,7 @@ export interface paths {
         };
         /**
          * Get agent tool availability
-         * @description Whether this deployment runs the Bash tool, accepts Always allow for write tools and single tools, lets agents mark connector tools as always loaded, and whether agents can be restricted to teams, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable. Where alwaysLoadedToolsAvailable is false, a write that adds or changes always_loaded_tools is refused; where it is true, it is accepted. The same holds for codeModeAvailable and a connector's code_mode.
+         * @description Whether this deployment runs the Bash tool, accepts Always allow for write tools and single tools, lets agents mark connector tools as always loaded, and accepts Code Mode on connectors, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable. Where alwaysLoadedToolsAvailable is false, a write that adds or changes always_loaded_tools is refused; where it is true, it is accepted. The same holds for codeModeAvailable and a connector's code_mode.
          */
         get: operations["getAgentAvailability"];
         put?: never;
@@ -5324,8 +5324,6 @@ export interface components {
             codeModeAvailable: boolean;
             /** @description Whether this deployment accepts Always allow for write tools and single tools. */
             policyLoosenAvailable: boolean;
-            /** @description Whether agents can be restricted to teams in this organization's deployment. */
-            teamRestrictionAvailable: boolean;
         };
         AgentCatalogEditorDTO: {
             latest?: components["schemas"]["AgentCatalogEditorLatest"];
