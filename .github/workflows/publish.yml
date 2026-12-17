@@ -47,9 +47,8 @@ jobs:
 
       - run: npm ci
 
-      # check-types detects that no sibling mcp/ exists here and accepts the
-      # committed generated/openapi.d.ts; the drift guard itself lives in the
-      # monorepo pipeline, which is the only place that can re-derive the file.
+      # check-connect-pause detects that no sibling cli/ exists here and accepts
+      # the committed copies; the drift guard itself lives in the monorepo pipeline.
       - run: npm test
 
       - run: npm run build

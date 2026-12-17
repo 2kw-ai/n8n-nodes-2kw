@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-2kw",
-  "version": "8.9.0-dev.11",
+  "version": "8.9.0-dev.12",
   "description": "n8n node for 2kw.ai: run AI agents, extract structured data, convert documents and transcribe audio",
   "license": "MIT",
   "author": {
@@ -20,14 +20,12 @@
   },
   "main": "index.js",
   "scripts": {
-    "build": "npm run check-types && tsc && gulp build:icons",
+    "build": "tsc && gulp build:icons",
     "dev": "tsc --watch",
     "lint": "tsc --noEmit && npm run scan",
     "scan": "node scripts/scan-source.mjs",
-    "test": "npm run check-types && npm run check-connect-pause && vitest run",
+    "test": "npm run check-connect-pause && vitest run",
     "test:watch": "vitest",
-    "sync-types": "tsx scripts/sync-openapi-types.ts",
-    "check-types": "tsx scripts/sync-openapi-types.ts --check",
     "sync-connect-pause": "tsx scripts/sync-connect-pause.ts",
     "check-connect-pause": "tsx scripts/sync-connect-pause.ts --check",
     "prepublishOnly": "npm run build"

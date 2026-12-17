@@ -10,7 +10,7 @@
  * (the CI guard, run by `npm test`). Line endings are normalized before comparing, as
  * cli/openapi/scripts/check-generated.ts does; .gitattributes pins the copies to LF.
  *
- * The sync-openapi-types.ts arrangement (#351): n8n/ is mirrored verbatim to the public
+ * Why --check is lenient in the mirror (#351): n8n/ is mirrored verbatim to the public
  * 2kw-ai/n8n-nodes-2kw repo, a one-directory checkout with no cli/ next to it. There --check
  * accepts the committed copies, so the mirror's release still runs `npm test`; the guard is
  * sharp in the monorepo only. Which of the two this is comes from the monorepo marker

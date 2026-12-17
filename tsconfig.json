@@ -13,6 +13,6 @@
     "declaration": true,
     "sourceMap": true
   },
-  "include": ["credentials/**/*", "nodes/**/*", "generated/**/*"],
+  "include": ["credentials/**/*", "nodes/**/*"],
   "exclude": ["node_modules", "dist", "test/**", "scripts/**"]
 }

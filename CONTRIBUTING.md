@@ -47,7 +47,6 @@ Source of truth is the `n8n/` directory of the backbone monorepo. `github.com/2k
 ```bash
 cd n8n
 npm install
-npm run sync-types       # copy OpenAPI types from mcp/
 npm run dev              # tsc --watch
 npm test                 # vitest
 npm run lint             # tsc --noEmit + n8n community-package scan
@@ -69,6 +68,4 @@ worth knowing:
 - **The timer globals are off limits.** Use `sleep` from `n8n-workflow` rather
   than `setTimeout`; n8n Cloud restricts them for community nodes.
 
-Type drift check fails the build if `generated/openapi.d.ts` no longer matches `mcp/src/generated/openapi.d.ts`. Run `npm run sync-types` after any MCP regeneration. In a standalone checkout of the mirror there is no `mcp/` to compare against, so the check accepts the committed copy and the drift guard runs in the monorepo pipeline only.
-
-The connect-pause decoder works the same way. `nodes/TwoKw/operations/connect-pause.ts` and `test/fixtures/connect-pause-cases.json` are copies of the CLI's `cli/src/lib/connect-pause.ts` and its golden fixture, so the CLI, the MCP server and this node read a paused run's connector requests by one rule. `npm test` runs `npm run check-connect-pause` first and fails when either copy has drifted; run `npm run sync-connect-pause` after changing the CLI's files, never edit the copies. The mirror has no `cli/` either, so there the check accepts the committed copies.
+The connect-pause decoder is a checked copy. `nodes/TwoKw/operations/connect-pause.ts` and `test/fixtures/connect-pause-cases.json` are copies of the CLI's `cli/src/lib/connect-pause.ts` and its golden fixture, so the CLI, the MCP server and this node read a paused run's connector requests by one rule. `npm test` runs `npm run check-connect-pause` first and fails when either copy has drifted; run `npm run sync-connect-pause` after changing the CLI's files, never edit the copies. The mirror has no `cli/` either, so there the check accepts the committed copies.

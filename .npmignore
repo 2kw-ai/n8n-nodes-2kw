@@ -4,5 +4,4 @@ gulpfile.js
 vitest.config.ts
 test/
 scripts/
-generated/
 *.tgz

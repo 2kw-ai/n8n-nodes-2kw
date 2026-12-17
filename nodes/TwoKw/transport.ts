@@ -4,10 +4,6 @@ import {
   JsonObject,
   NodeApiError,
 } from 'n8n-workflow';
-import type { paths } from '../../generated/openapi';
-
-export type ApiPaths = paths;
-
 export interface ApiRequestOptions {
   pathParams?: Record<string, string>;
   query?: Record<string, string | string[] | number | boolean | undefined>;
