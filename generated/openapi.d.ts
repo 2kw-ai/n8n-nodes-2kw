@@ -88,7 +88,7 @@ export interface paths {
         };
         /**
          * Get agent tool availability
-         * @description Whether this deployment runs the Bash tool, accepts Always allow for write tools and single tools, lets agents mark connector tools as always loaded, and accepts Code Mode on connectors, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable. Where alwaysLoadedToolsAvailable is false, a write that adds or changes always_loaded_tools is refused; where it is true, it is accepted. The same holds for codeModeAvailable and a connector's code_mode.
+         * @description Whether this deployment runs the Bash tool, accepts Always allow for write tools and single tools, lets agents mark connector tools as always loaded, and whether agents can be restricted to teams, for an editor that has no agent yet. Every agent read carries the same Bash answer as bashAvailable. Where alwaysLoadedToolsAvailable is false, a write that adds or changes always_loaded_tools is refused; where it is true, it is accepted. The same holds for codeModeAvailable and a connector's code_mode.
          */
         get: operations["getAgentAvailability"];
         put?: never;
@@ -409,7 +409,7 @@ export interface paths {
         get: operations["get_7"];
         /**
          * Update agent
-         * @description Update an agent's metadata and configuration. A configuration field the body omits keeps its value. A configuration that differs from the latest version is published as a new version, as POST /v1/agents/{agentId}/versions does, and the response carries its latestVersionNumber; a name or description alone creates no version. A hitlPolicy that holds or would hold an Always allow or a tool level is changed only with that endpoint.
+         * @description Update an agent's metadata and configuration.
          */
         put: operations["update_7"];
         post?: never;
@@ -3504,12 +3504,12 @@ export interface paths {
         };
         /**
          * Read one of your memory files
-         * @description The raw content of the file at path, with its ETag. Marks the file as read for retention. A directory path is 404. Any member role, USER included.
+         * @description The raw content of the file at path, with its version as ETag. Marks the file as read for retention. A directory path is 404. Any member role, USER included.
          */
         get: operations["getMyMemoryFile"];
         /**
          * Create or replace one of your memory files
-         * @description Stores content at path: 201 when the file is new, 200 when it replaced one. With If-Match (send back the ETag a GET returned) the write succeeds only if the file is still the one that GET read, else 412; If-Match on a path without a file is 412. The same limits and credential guard as the agent's memory tool apply. Any member role, USER included.
+         * @description Stores content at path: 201 when the file is new, 200 when it replaced one. With If-Match (the ETag of a GET) the write succeeds only if the file still has that version, else 412; If-Match on a path without a file is 412. The same limits and credential guard as the agent's memory tool apply. Any member role, USER included.
          */
         put: operations["putMyMemoryFile"];
         post?: never;
@@ -4287,10 +4287,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Stop a running response you started, or cancel a background response
-         * @description Stops a running response you started. A response streamed in a chat stops at its next step and ends as cancelled; the answer is the response as it stands, in_progress until it does. Only the caller that started it may stop it, on any device. A response that already ended answers its final object, so a second stop is harmless.
-         *
-         *     For a background response it cancels the run whose newest response this is. A queued or paused run is cancelled at once and answers status cancelled; a running one stops at its next step and answers in_progress until it does. Only the caller that started the run, or an organization admin or owner, may cancel it.
+         * Cancel a background response
+         * @description Cancels the background run whose newest response this is. A queued or paused run is cancelled at once and answers status cancelled; a running one stops at its next step and answers in_progress until it does. Only the caller that started the run, or an organization admin or owner, may cancel it.
          */
         post: operations["cancelResponse"];
         delete?: never;
@@ -5324,6 +5322,8 @@ export interface components {
             codeModeAvailable: boolean;
             /** @description Whether this deployment accepts Always allow for write tools and single tools. */
             policyLoosenAvailable: boolean;
+            /** @description Whether agents can be restricted to teams in this organization's deployment. */
+            teamRestrictionAvailable: boolean;
         };
         AgentCatalogEditorDTO: {
             latest?: components["schemas"]["AgentCatalogEditorLatest"];
@@ -6456,8 +6456,6 @@ export interface components {
         ConversationRunningTurn: {
             /** @description Whether its events can be followed now. When false, read the conversation again until the turn ends */
             can_follow?: boolean;
-            /** @description Whether you started this response and may stop it with POST /v1/responses/{id}/cancel */
-            can_stop?: boolean;
             /** @description The running response; follow it with GET /v1/responses/{id}?stream=true */
             response_id?: string;
         };
@@ -17566,7 +17564,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The file, with its ETag */
+            /** @description The file, with its version as ETag */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -17630,7 +17628,7 @@ export interface operations {
                     "*/*": components["schemas"]["MemoryFileContent"];
                 };
             };
-            /** @description MEMORY_INVALID_PATH: path is not inside /memories; or If-Match is not one ETag a GET returned */
+            /** @description MEMORY_INVALID_PATH: path is not inside /memories; or If-Match is not one version ETag */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17648,7 +17646,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description MEMORY_VERSION_MISMATCH: the file changed or was replaced since the GET whose ETag If-Match sent, or there is no file at path */
+            /** @description MEMORY_VERSION_MISMATCH: If-Match does not match the file's current version, or there is no file at path */
             412: {
                 headers: {
                     [name: string]: unknown;
@@ -19181,7 +19179,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The response after the stop, or its final object when it already ended */
+            /** @description The response after the cancel */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -19190,8 +19188,8 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
-            /** @description not_response_origin: you can read this running response, but only the caller that started it may stop it */
-            403: {
+            /** @description not_a_background_response: the response did not run in the background */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19208,7 +19206,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description not_stoppable: this running response cannot be stopped by its id (it was not streamed, or its request sent no Backbone-Turn-Id); not_run_head: a newer response of the run exists; run_terminal: the run already ended. The background errors carry head_response_id. */
+            /** @description not_run_head: a newer response of the run exists; run_terminal: the run already ended. The error carries head_response_id. */
             409: {
                 headers: {
                     [name: string]: unknown;
