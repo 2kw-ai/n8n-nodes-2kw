@@ -1,5 +1,5 @@
 {
-  "_source": "cli/tests/fixtures/connect-pause-cases.json is the canonical copy (#1086, spec §4). Copies in mcp/tests/fixtures, n8n/test/fixtures and surface/tests/fixtures are byte-identical: edit this file, then run `npm run sync:connect-pause` in mcp/ and surface/ and `npm run sync-connect-pause` in n8n/.",
+  "_source": "cli/tests/fixtures/connect-pause-cases.json is the canonical copy (#1086, spec §4). Copies in mcp/tests/fixtures, n8n/test/fixtures and packages/client/tests/fixtures are byte-identical: edit this file, then run `npm run sync:connect-pause` in mcp/ and packages/client/ and `npm run sync-connect-pause` in n8n/.",
   "cases": [
     {
       "name": "one open request and its connect call",

@@ -1,5 +1,5 @@
 {
-  "_source": "cli/tests/fixtures/input-pause-cases.json is the canonical copy (#1320, connectors spec §12). Copies in mcp/tests/fixtures, n8n/test/fixtures and surface/tests/fixtures are byte-identical: edit this file, then run `npm run sync:connect-pause` in mcp/ and surface/ and `npm run sync-connect-pause` in n8n/. Every message, schema and URL holds a `forbidden` marker: no client may publish one (D7).",
+  "_source": "cli/tests/fixtures/input-pause-cases.json is the canonical copy (#1320, connectors spec §12). Copies in mcp/tests/fixtures, n8n/test/fixtures and packages/client/tests/fixtures are byte-identical: edit this file, then run `npm run sync:connect-pause` in mcp/ and packages/client/ and `npm run sync-connect-pause` in n8n/. Every message, schema and URL holds a `forbidden` marker: no client may publish one (D7).",
   "chatOrigin": "https://chat.2kw.ai",
   "forbidden": ["FORBIDDEN-", "forbidden.example"],
   "cases": [

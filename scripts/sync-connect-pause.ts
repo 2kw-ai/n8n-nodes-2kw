@@ -8,7 +8,7 @@
  *
  * With --check it writes nothing and exits non-zero when either copy differs from its source
  * (the CI guard, run by `npm test`). Line endings are normalized before comparing, as
- * cli/openapi/scripts/check-generated.ts does; .gitattributes pins the copies to LF.
+ * packages/client/scripts/check-generated.ts does; .gitattributes pins the copies to LF.
  *
  * Why --check is lenient in the mirror (#351): n8n/ is mirrored verbatim to the public
  * 2kw-ai/n8n-nodes-2kw repo, a one-directory checkout with no cli/ next to it. There --check

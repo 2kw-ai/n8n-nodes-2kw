@@ -214,7 +214,7 @@ function inputModeOf(requests: Item[]): InputMode {
 
 /**
  * The questions a response's `output` still waits on, in order, by the chat's own rule
- * (`surface/src/core/chat.ts`, so a link never points at a question the chat would not show): an
+ * (`packages/client/src/chat.ts`, so a link never points at a question the chat would not show): an
  * `in_progress` request whose id no other-status projection and no `backbone:input_response`
  * resolved, and only the newest open round of its call. An item without a non-empty `id`,
  * `call_id`, `server_label` or `name`, or without one request entry that has a `key`, is skipped.

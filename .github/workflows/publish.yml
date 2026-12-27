@@ -1,7 +1,7 @@
 # Publishes n8n-nodes-2kw to npmjs.org with a provenance statement.
 #
 # This file is NOT run by the backbone monorepo (that is GitLab-hosted). It is
-# mirrored out to github.com/2kw-ai/n8n-nodes-2kw by the `mirror:github` job in
+# mirrored out to github.com/2kw-ai/n8n-nodes-2kw by the `publish:github-mirror` job in
 # .gitlab/n8n-ci.yml and runs there, in the public repo.
 #
 # It exists because n8n's verification guidelines require it, verbatim:
